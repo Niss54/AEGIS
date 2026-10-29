@@ -30,6 +30,9 @@ build/
 htmlcov/
 .mypy_cache
 .ruff_cache
+.forest-deps
+runtime
+backend/runtime
 
 # Node & Frontend Build Artifacts
 node_modules
