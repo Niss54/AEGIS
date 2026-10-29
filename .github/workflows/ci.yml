@@ -31,10 +31,20 @@ jobs:
         run: |
           python -m pytest -v
 
+      - name: 🧠 Verify Standalone Conformal Model Retraining
+        run: |
+          python scripts/train_conformal_models.py --output-dir /tmp/aegis-retrained-models
+          python -c "import json, pathlib; out = pathlib.Path('/tmp/aegis-retrained-models'); h = json.loads((out / 'conformal_hydrology_cqr_v1_manifest.json').read_text()); e = json.loads((out / 'conformal_emissions_cqr_v1_manifest.json').read_text()); assert h['input_hashes_verified'] and e['input_hashes_verified']; assert 'steel_facility_months.csv' in e['input_datasets'] and 'grid_intensity_ember_annual.csv' in e['input_datasets']; assert h['test_with_prior']['coverage_calibrated'] >= 0.85 and e['test_with_prior']['coverage_calibrated'] >= 0.85"
+
       - name: 🟢 Set up Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Test the evidence CLI and installed npm tarball
+        run: |
+          npm test
+          npm run test:pack
 
       - name: ⛓️ Run Hardhat Smart Contract Tests
         run: |

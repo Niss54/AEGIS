@@ -29,6 +29,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!/lib/
 lib64/
 parts/
 sdist/
@@ -72,3 +73,5 @@ skills-lock.json
 # Subprojects & Scratch
 terra/
 scratch/
+runtime/
+.forest-deps/
