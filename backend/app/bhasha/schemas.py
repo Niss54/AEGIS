@@ -34,7 +34,7 @@ class MRVProvenance(BaseModel):
     timestamp_utc: str = Field(default_factory=lambda: datetime.utcnow().isoformat() + "Z")
     sensor_telemetry_digest: str = Field(..., description="0x-prefixed Keccak-256 hash of normalized weather telemetry")
     evidence_digest: str = Field(..., description="0x-prefixed Keccak-256 hash of complete evidence bundle")
-    signature_scheme: str = Field(default="Keccak256-RFC8785", description="Cryptographic hashing and canonicalization scheme")
+    signature_scheme: str = Field(default="Keccak256-AEGIS-SortedJSON-v1", description="Keccak-256 over deterministic sorted JSON serialization")
     verification_endpoint: str = Field(default="/api/v2/evidence/verify", description="Audit verifier endpoint")
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Additional verifiable telemetry metadata")
 

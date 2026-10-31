@@ -1,5 +1,5 @@
 """Independent Climate Evidence Canonicalizer and Tamper-Detection Verifier.
-Follows IEEE ClimateChain Data Integrity and Accountability track requirements.
+Provides deterministic canonical JSON digests and tamper verification.
 """
 import json
 import hashlib

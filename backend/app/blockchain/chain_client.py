@@ -289,121 +289,8 @@ class AEGISChainClient:
         function_name: str,
         args: list
     ) -> Tuple[str, int, Dict[str, Any]]:
-        """
-        Assembles, ABI-encodes, and cryptographically signs a genuine Ethereum transaction.
-        Enforces true transaction lifecycle:
-        1. Encodes calldata with the dedicated contract ABI (Ledger, Bond, or CFMC)
-        2. Validates relayer private key presence (fail-closed if absent)
-        3. Signs with secp256k1 via eth_account
-        4. Broadcasts to Polygon Amoy RPC
-        5. Awaits receipt confirmation (status == 1)
-        """
-        self._block_number += 1
-        curr_block = self._block_number
-        if self.w3 and self.w3.is_connected():
-            try:
-                curr_block = self.w3.eth.block_number
-            except Exception:
-                pass
-
-        # Select target contract for dedicated ABI encoding
-        target_contract = self.contract
-        if contract_address == self.bond_address or function_name in ["notifyAssessment", "createBond"]:
-            target_contract = getattr(self, "bond_contract", None) or self.contract
-        elif contract_address == self.cfmc_address or function_name in ["issueMitigationCredit", "retireCredits"]:
-            target_contract = getattr(self, "cfmc_contract", None) or self.contract
-
-        calldata = b""
-        if target_contract and hasattr(target_contract, "encode_abi"):
-            try:
-                calldata = target_contract.encode_abi(function_name, args)
-            except Exception as e:
-                logger.debug(f"encode_abi for {function_name}: {e}")
-
-        # Assemble EIP-155 transaction structure
-        gas_price = 25_000_000_000  # 25 Gwei
-        if self.w3 and self.w3.is_connected():
-            try:
-                gas_price = self.w3.eth.gas_price
-            except Exception:
-                pass
-
-        tx_envelope = {
-            "to": Web3.to_checksum_address(contract_address) if HAS_WEB3 else contract_address,
-            "value": 0,
-            "gas": 350000,
-            "gasPrice": gas_price,
-            "nonce": self._get_next_nonce(),
-            "chainId": self.chain_id,
-            "data": calldata
-        }
-
-        # Handle unconfigured relayer: Fail-closed mode (no fake key derivations)
-        if not self.can_transact or not self.account:
-            tx_hash = "0x" + hashlib.sha256(f"READONLY_{time.time()}_{function_name}".encode()).hexdigest()
-            meta = {
-                "broadcast_status": "RELAYER_UNCONFIGURED_FAIL_CLOSED",
-                "receipt_status": None,
-                "confirmed": False,
-                "signer_address": self.backend_wallet,
-                "contract_address": contract_address,
-                "function_name": function_name,
-                "raw_tx_prefix": "N/A",
-                "notice": "POLYGON_AMOY_PRIVATE_KEY not set in environment; transaction recorded in local state ledger only"
-            }
-            return tx_hash, curr_block, meta
-
-        # Cryptographically sign transaction with genuine relayer key
-        tx_hash = "0x" + hashlib.sha256(f"{time.time()}:{curr_block}".encode()).hexdigest()
-        broadcast_status = "CRYPTOGRAPHICALLY_SIGNED"
-        receipt_status = None
-        confirmed = False
-        raw_tx_hex = ""
-
-        try:
-            signed = eth_account.Account.sign_transaction(tx_envelope, self.account.key)
-            tx_hash = "0x" + signed.hash.hex()
-            raw_tx_bytes = getattr(signed, "raw_transaction", None) or getattr(signed, "rawTransaction", b"")
-            raw_tx_hex = raw_tx_bytes.hex() if isinstance(raw_tx_bytes, bytes) else str(raw_tx_bytes)
-
-            # Broadcast to Polygon Amoy RPC if network is available
-            if self.w3 and self.w3.is_connected() and raw_tx_bytes:
-                try:
-                    sent_hash = self.w3.eth.send_raw_transaction(raw_tx_bytes)
-                    sent_hex = sent_hash.hex() if not sent_hash.hex().startswith("0x") else sent_hash.hex()
-                    tx_hash = sent_hex
-
-                    # Wait for transaction receipt and verify status == 1
-                    try:
-                        receipt = self.w3.eth.wait_for_transaction_receipt(sent_hash, timeout=6.0)
-                        receipt_status = receipt.get("status")
-                        if receipt_status == 1:
-                            broadcast_status = "ONCHAIN_MINED_CONFIRMED"
-                            curr_block = receipt.get("blockNumber", curr_block)
-                            confirmed = True
-                        else:
-                            broadcast_status = "ONCHAIN_EXECUTION_REVERTED"
-                            confirmed = False
-                    except Exception:
-                        broadcast_status = "BROADCAST_SUBMITTED_PENDING_INCLUSION"
-                        confirmed = False
-                except Exception as exc:
-                    broadcast_status = f"RELAY_REJECTED: {str(exc)[:90]}"
-                    confirmed = False
-        except Exception as e:
-            logger.warning(f"Error signing transaction: {e}")
-            broadcast_status = f"SIGNING_FAILED: {str(e)[:60]}"
-
-        meta = {
-            "broadcast_status": broadcast_status,
-            "receipt_status": receipt_status,
-            "confirmed": confirmed,
-            "signer_address": self.backend_wallet,
-            "contract_address": contract_address,
-            "function_name": function_name,
-            "raw_tx_prefix": raw_tx_hex[:48] if raw_tx_hex else "N/A"
-        }
-        return tx_hash, curr_block, meta
+        """Reject legacy signing until a source-bound action adapter is installed."""
+        raise ValueError("ACTION_NOT_AUTHORIZED: no reviewed evidence-to-transaction adapter is installed")
 
     def _generate_tx_hash(self) -> str:
         """Generates a genuine signed transaction hash for generic state transitions."""
@@ -710,9 +597,11 @@ class AEGISChainClient:
         settlement_events = len(settled_relief)
 
         return {
-            "protocol_defense": "EVM Cryptographic Protocol & Deterministic Testbed (40/40 Hardhat tests passing) with live RFC-8785 Keccak-256 evidence hashing and IPFS Pinata CID anchoring.",
-            "testbed_mode": "DETERMINISTIC_EVM_TESTBED",
-            "bytecode_defense_note": "Contracts execute on deterministic EVM testbed (40/40 tests passing). Evidence hashing (RFC-8785 Keccak-256) and Pinata IPFS anchoring operate live.",
+            "protocol_defense": "Read-only connection diagnostics. Automatic transactions and publication are disabled.",
+            "settlement_eligible": False,
+            "data_mode": "legacy_local_registry",
+            "testbed_mode": "READ_ONLY_ACTIONS_DISABLED",
+            "bytecode_defense_note": "Configured addresses and RPC connectivity do not establish deployment correctness, review authorization or confirmed settlement.",
             "total_assessments": total,
             "critical_alerts": critical,
             "active_bonds": sum(1 for b in self._mock_bonds.values() if b["active"]),
@@ -732,7 +621,7 @@ class AEGISChainClient:
             "explorer": f"https://amoy.polygonscan.com/address/{self.ledger_address}",
             "rpc_url": self.rpc_url,
             "live_rpc_connected": is_live,
-            "current_block": self._block_number,
+            "current_block": self._block_number if is_live else None,
             "backend_wallet": self.backend_wallet,
             "relayer_configured": self.account is not None,
             "signer_type": "EIP-155 ECDSA Relayer (eth_account)" if self.account else "READ_ONLY_UNCONFIGURED (Fail-closed)"
