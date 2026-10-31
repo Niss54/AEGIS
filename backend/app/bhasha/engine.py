@@ -289,13 +289,13 @@ class BhashaAIEngine:
             timestamp_utc=now_utc,
             sensor_telemetry_digest=telemetry_digest,
             evidence_digest=evidence_digest,
-            signature_scheme="Keccak256-RFC8785",
+            signature_scheme="Keccak256-AEGIS-SortedJSON-v1",
             verification_endpoint="/api/v2/evidence/verify",
             metadata={
                 "telemetry_source": "Open-Meteo / Copernicus dClimate",
                 "verifier_contract": "ClimateEvidenceRegistry",
                 "carbon_mrv_standard": "Verra / Toucan Protocol alignment",
-                "settlement_eligible": True
+                "settlement_eligible": False
             }
         )
 
