@@ -1,7 +1,7 @@
 """
 AEGIS-CLIMATE: Sentinel Flood-Watch Ecological Encroachment & Wetland Threat Engine
 Phase 30.4: Multi-Temporal Remote Sensing Change Detection (NDBI, MNDWI, NDVI) & Ecological Threat Index (ETI)
-Synthesized from Hou-dini/sentinel-flood-watch (Google Cloud Rapid Agent Hackathon Winner)
+Synthesized from Hou-dini/sentinel-flood-watch
 """
 
 import math
