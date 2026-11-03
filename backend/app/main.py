@@ -5,9 +5,11 @@ Harden per PRD 2: E-001, E-008, E-009 (Strict CORS, Request ID, Safe Errors)
 """
 import logging
 import uuid
+from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from backend.app.config import settings
 from backend.app.websocket import manager
@@ -15,11 +17,11 @@ from backend.app.middleware import RequestCorrelationMiddleware
 from backend.app.errors import AEGISError, ErrorResponse
 from backend.app.routes import (
     health, analyze, geo, documents, hotspots, blockchain, evidence,
-    satellite, demo, executive, telemetry, sync, financial, llm,
+    satellite, telemetry, sync, financial, llm,
     cache, civic, cockpit, edge, container, ci, vercel, quality,
-    screenplay, strategy, clay, veda, cluster_duck, evacuation,
+    clay, veda, cluster_duck, evacuation,
     parametric_oracle, glofas, crisis, relief, carbon, landslide,
-    hydromt, mrv, ecological
+    hydromt, mrv, ecological, forest, integrated_audit
 )
 
 # Resilient MCP Hub import — backend must never crash due to agent engine import failures
@@ -128,12 +130,6 @@ app.include_router(vercel.router, prefix="/api/v1")
 app.include_router(vercel.router)
 app.include_router(quality.router, prefix="/api/v1")
 app.include_router(quality.router)
-app.include_router(screenplay.router, prefix="/api/v1")
-app.include_router(screenplay.router)
-app.include_router(strategy.router, prefix="/api/v1")
-app.include_router(strategy.router)
-app.include_router(demo.router)
-app.include_router(executive.router)
 app.include_router(clay.router, prefix="/api/v1")
 app.include_router(clay.router)
 app.include_router(veda.router, prefix="/api/v1")
@@ -160,6 +156,9 @@ app.include_router(mrv.router, prefix="/api/v1")
 app.include_router(mrv.router)
 app.include_router(ecological.router, prefix="/api/v1")
 app.include_router(ecological.router)
+app.include_router(forest.router, prefix="/api/v1")
+app.include_router(integrated_audit.router, prefix="/api/v1")
+app.include_router(integrated_audit.router)
 
 # Mount AEGIS-CHAIN v2.0 Blockchain Gateway
 app.include_router(blockchain.router, prefix="/api/v2")
@@ -205,6 +204,18 @@ async def websocket_endpoint(websocket: WebSocket):
     except Exception as e:
         logger.error(f"WebSocket error: {e}")
         manager.disconnect(websocket)
+
+
+# Serve the actual Docker-packaged frontend while preserving the root API contract.
+frontend_dist = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
+if (frontend_dist / 'index.html').is_file():
+    app.mount('/assets', StaticFiles(directory=frontend_dist / 'assets'), name='frontend-assets')
+
+    @app.get('/ui', include_in_schema=False)
+    async def frontend_ui():
+        return FileResponse(frontend_dist / 'index.html')
+
+    app.mount('/', StaticFiles(directory=frontend_dist), name='frontend-public')
 
 
 if __name__ == "__main__":

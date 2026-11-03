@@ -84,7 +84,6 @@ class IPFSStorageClient:
                     "keyvalues": {
                         "source": "AEGIS-CHAIN",
                         "version": "2.0.0",
-                        "hackathon": "Google-Cloud-AI-Builder-Cup-2026",
                     }
                 },
                 "pinataContent": payload,

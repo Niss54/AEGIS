@@ -77,8 +77,10 @@ class CarbonMRVVerificationResult(BaseModel):
     mintable_tokens: float
     beneficiary_wallet: str
     cryptographic_proof_hash: str
-    polygon_amoy_tx_hash: str
-    ipfs_metadata_cid: str
+    polygon_amoy_tx_hash: Optional[str]
+    ipfs_metadata_cid: Optional[str]
+    data_mode: str = "synthetic"
+    settlement_eligible: bool = False
     verification_tier: str
     governing_invariant: str
     verified_at: str
@@ -105,7 +107,7 @@ class PandaCarbonMRVEngine:
                 baseline_ndvi=0.42,
                 latest_ndvi=0.58,
                 canopy_coverage_factor=0.85,
-                total_credits_minted_tco2=842.50,
+                total_credits_minted_tco2=0.0,
                 registration_date="2024-01-15T00:00:00Z"
             ),
             "prj_sundarbans_delta": CarbonMRVProject(
@@ -120,7 +122,7 @@ class PandaCarbonMRVEngine:
                 baseline_ndvi=0.55,
                 latest_ndvi=0.69,
                 canopy_coverage_factor=0.92,
-                total_credits_minted_tco2=14520.0,
+                total_credits_minted_tco2=0.0,
                 registration_date="2023-11-01T00:00:00Z"
             ),
             "prj_western_ghats": CarbonMRVProject(
@@ -135,7 +137,7 @@ class PandaCarbonMRVEngine:
                 baseline_ndvi=0.48,
                 latest_ndvi=0.64,
                 canopy_coverage_factor=0.88,
-                total_credits_minted_tco2=3250.75,
+                total_credits_minted_tco2=0.0,
                 registration_date="2024-03-20T00:00:00Z"
             ),
             "prj_delhi_aravali": CarbonMRVProject(
@@ -150,7 +152,7 @@ class PandaCarbonMRVEngine:
                 baseline_ndvi=0.32,
                 latest_ndvi=0.51,
                 canopy_coverage_factor=0.78,
-                total_credits_minted_tco2=480.20,
+                total_credits_minted_tco2=0.0,
                 registration_date="2024-05-10T00:00:00Z"
             ),
             "prj_bengaluru_lakes": CarbonMRVProject(
@@ -165,7 +167,7 @@ class PandaCarbonMRVEngine:
                 baseline_ndvi=0.38,
                 latest_ndvi=0.54,
                 canopy_coverage_factor=0.80,
-                total_credits_minted_tco2=310.40,
+                total_credits_minted_tco2=0.0,
                 registration_date="2024-06-01T00:00:00Z"
             )
         }
@@ -207,31 +209,19 @@ class PandaCarbonMRVEngine:
         sequestered_co2e: float,
         wallet: str,
         timestamp: str
-    ) -> Tuple[str, str, str]:
+    ) -> Tuple[str, Optional[str], Optional[str]]:
         """
-        Generates verifiable cryptographic proof hash, Polygon Amoy tx hash,
-        and IPFS CIDv1 metadata hash.
+        Returns a local SHA-256 simulation digest and absent transaction/storage receipts.
         """
         raw_proof = f"PANDA-MRV:{project_id}:{delta_ndvi:.4f}:{delta_biomass:.4f}:{sequestered_co2e:.4f}:{wallet}:{timestamp}"
         proof_hash = "0x" + hashlib.sha256(raw_proof.encode("utf-8")).hexdigest()
 
-        tx_payload = f"POLYGON-AMOY-MINT:{proof_hash}:{wallet}"
-        tx_hash = "0x" + hashlib.sha256(tx_payload.encode("utf-8")).hexdigest()
-
-        cid_payload = f"IPFS-CIDv1-PANDA:{proof_hash}"
-        cid_hex = hashlib.sha256(cid_payload.encode("utf-8")).hexdigest()[:32]
-        ipfs_cid = f"bafybeipanda{cid_hex}mrvv1"
-
-        return proof_hash, tx_hash, ipfs_cid
+        return proof_hash, None, None
 
     def verify_carbon_mrv(self, req: MRVVerificationRequest) -> CarbonMRVVerificationResult:
         """
-        Executes end-to-end Satellite Algorithmic MRV verification pipeline:
-        1. Resolve project or apply robust fallback defaults
-        2. Compute Delta_NDVI from Sentinel-2 MSI multispectral rasters
-        3. Quantify dry biomass growth Delta_Biomass
-        4. Calculate stoichiometric CO2 equivalent (tCO2e)
-        5. Generate Keccak/SHA-256 cryptographic proof and Polygon Amoy mint receipt
+        Calculates an unverified biomass scenario. No observations are fetched,
+        no tokens are minted, and no catalogue state is changed.
         """
         proj = self.get_project(req.project_id)
         if not proj:
@@ -277,8 +267,8 @@ class PandaCarbonMRVEngine:
         )
 
         # Update running minted total
-        proj.latest_ndvi = current_ndvi
-        proj.total_credits_minted_tco2 = round(proj.total_credits_minted_tco2 + sequestered_co2e, 2)
+        # Simulation is read-only; it cannot update any issuance counter.
+
 
         return CarbonMRVVerificationResult(
             project_id=proj.project_id,
@@ -292,12 +282,12 @@ class PandaCarbonMRVEngine:
             canopy_coverage_factor=canopy_factor,
             delta_biomass_dry_tons=delta_biomass,
             sequestered_co2e_tons=sequestered_co2e,
-            mintable_tokens=sequestered_co2e,
+            mintable_tokens=0.0,
             beneficiary_wallet=req.beneficiary_wallet,
             cryptographic_proof_hash=proof_hash,
             polygon_amoy_tx_hash=tx_hash,
             ipfs_metadata_cid=ipfs_cid,
-            verification_tier="TIER_1_SENTINEL_2_ALGORITHMIC_PROOF",
+            verification_tier="UNVERIFIED_SIMULATION",
             governing_invariant="Delta_Biomass = A * Delta_NDVI * kappa * f_canopy * (44 / 12)",
             verified_at=now_iso
         )
