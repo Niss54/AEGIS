@@ -1,5 +1,6 @@
 """AEGIS-CHAIN v2.0 Blockchain, IPFS, and Evidence Verification Router."""
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Depends
+from backend.app.action_gate import reject_legacy_action
 from pydantic import BaseModel, Field
 from typing import Dict, Any, Optional, List
 import time
@@ -79,7 +80,7 @@ async def get_blockchain_network_status():
     }
 
 
-@router.post("/blockchain/anchor")
+@router.post("/blockchain/anchor", dependencies=[Depends(reject_legacy_action)])
 async def anchor_risk(req: AnchorRequest):
     """Manually anchor a climate assessment to the on-chain ledger."""
     res = await chain_client.anchor_assessment(
@@ -131,7 +132,7 @@ async def get_cfmc_balance(address: str = Query(...)):
     }
 
 
-@router.post("/blockchain/cfmc/retire")
+@router.post("/blockchain/cfmc/retire", dependencies=[Depends(reject_legacy_action)])
 async def retire_cfmc(req: CFMCRetireRequest):
     """Retire CFMC tokens as an ESG flood-avoidance climate offset."""
     return {
@@ -143,7 +144,7 @@ async def retire_cfmc(req: CFMCRetireRequest):
     }
 
 
-@router.post("/blockchain/settle-relief")
+@router.post("/blockchain/settle-relief", dependencies=[Depends(reject_legacy_action)])
 async def settle_relief(req: SettleReliefRequest):
     """
     Autonomous stablecoin emergency relief settlement for AI agents.
@@ -161,7 +162,7 @@ async def settle_relief(req: SettleReliefRequest):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.post("/blockchain/cfmc/retire-resilience")
+@router.post("/blockchain/cfmc/retire-resilience", dependencies=[Depends(reject_legacy_action)])
 async def retire_cfmc_resilience(req: CFMCRetireResilienceRequest):
     """
     Retire CFMC carbon offset tokens tied to a verified flood resilience evidence digest.
@@ -183,7 +184,7 @@ async def retire_cfmc_resilience(req: CFMCRetireResilienceRequest):
 async def verify_evidence(req: VerifyEvidenceRequest):
     """
     Independently verify report payload integrity against an anchored cryptographic digest.
-    Demonstrates tamper-evidence for hackathon judges.
+    Demonstrates tamper-evidence for independent auditors and reviewers.
     """
     return evidence_verifier.verify(req.payload, req.expected_digest)
 
@@ -201,7 +202,7 @@ async def compute_digest(payload: Dict[str, Any]):
 
 # ─── IPFS ENDPOINTS ─────────────────────────────────────────────────────────
 
-@router.post("/ipfs/store")
+@router.post("/ipfs/store", dependencies=[Depends(reject_legacy_action)])
 async def store_ipfs(payload: Dict[str, Any], filename: str = "aegis_climate_report.json"):
     """Pin a report payload to IPFS/Filecoin via Pinata and return CIDv1."""
     return await ipfs_client.pin_json(payload, filename=filename)
@@ -224,105 +225,19 @@ from backend.app.routes.analyze import analyze_location
 @router.post("/analyze")
 async def analyze_v2(req: AnalyzeRequest):
     """
-    AEGIS-CHAIN v2.0 Unified Autonomous Multi-Agent Analysis Pipeline.
-    Cascades Agent 1 -> Agent 2 -> Agent 3, anchors outputs to IPFS & Polygon Amoy,
-    evaluates parametric DisasterBonds, and checks CFMC mitigation rewards.
+    Compute modeled risk and local evidence digests without publishing or settlement.
     """
-    # Step 1: Execute Autonomous Multi-Agent Cascade
     base_response = await analyze_location(req)
     base_dict = base_response.model_dump()
-
-    risk_score = base_response.agent1.risk_score
-    risk_tier = base_response.agent1.risk_tier
-    score_bps = int(risk_score * 10000)
-    location_name = req.location_name or f"Zone ({req.lat:.4f}°N, {req.lon:.4f}°E)"
-
-    # Step 2: Store on IPFS / Filecoin
-    ipfs_res = await ipfs_client.pin_json(base_dict, filename=f"aegis_{base_response.event_id}.json")
-    cid = ipfs_res.get("cid", "")
-
-    # Step 3: Compute Cryptographic Evidence Digest for Independent Verification
     sha_digest, keccak_digest = evidence_verifier.compute_digests(base_dict)
-
-    # Step 4: Anchor Assessment on AEGISRiskLedger
-    chain_res = await chain_client.anchor_assessment(
-        lat=req.lat,
-        lon=req.lon,
-        risk_score=risk_score,
-        ipfs_cid=cid,
-        location_name=location_name
-    )
-    assessment_id = chain_res["assessment_id"]
-
-    # Step 5: Anchor DEM cascade if Agent 2 triggered
-    if base_response.agent2:
-        await chain_client.anchor_dem(
-            assessment_id=assessment_id,
-            dem_depth_cm=base_response.agent2.waterlogging_depth_cm,
-            exposed_structures=base_response.agent2.buildings_at_risk,
-            drainage_choke_pct=base_response.agent2.drainage_overflow_pct,
-            ipfs_cid=cid
-        )
-
-    # Step 6: Anchor VaR cascade if Agent 3 triggered
-    if base_response.agent3:
-        await chain_client.anchor_var(
-            assessment_id=assessment_id,
-            var_inr_lakhs=int(base_response.agent3.var_estimate_inr // 100000),
-            var_usd_cents=int(base_response.agent3.var_estimate_usd * 100),
-            carbon_penalty_lakhs=2500,
-            stranded_bps=3000,
-            ipfs_cid=cid
-        )
-
-    # Step 7: Evaluate Parametric Disaster Bonds
-    bond_status = {"notified": False, "triggered_bonds": []}
-    if risk_score >= 0.65:
-        bond_res = await chain_client.notify_bond(
-            lat=req.lat,
-            lon=req.lon,
-            risk_score_bps=score_bps,
-            assessment_id=assessment_id
-        )
-        bond_status = {
-            "notified": True,
-            "bonds_notified": bond_res.get("bonds_notified", 0),
-            "triggered_bonds": bond_res.get("triggered_bonds", []),
-        }
-
-    # Step 8: Check Carbon Flood Mitigation Credit (CFMC) Eligibility
-    dem_depth = base_response.agent2.waterlogging_depth_cm if base_response.agent2 else 0
-    cfmc_status = {"eligible": False}
-    if risk_score >= 0.65 and dem_depth < 20:
-        cfmc_res = await chain_client.issue_mitigation_credit(
-            beneficiary=chain_client.backend_wallet,
-            assessment_id=assessment_id,
-            lat=req.lat,
-            lon=req.lon,
-            risk_score_bps=score_bps,
-            dem_depth_cm=dem_depth
-        )
-        cfmc_status = cfmc_res
-
-    # Construct v2 response
-    return {
-        **base_dict,
-        "blockchain": {
-            "version": "v2.0.0",
-            "network": "Polygon Amoy Testnet (Chain ID 80002)",
-            "assessment_id": assessment_id,
-            "tx_hash": chain_res["tx_hash"],
-            "block_number": chain_res["block_number"],
-            "ipfs_cid": cid,
-            "ipfs_url": f"https://gateway.pinata.cloud/ipfs/{cid}",
-            "explorer_url": chain_res["explorer_url"],
-            "contract_address": chain_client.ledger_address,
-            "evidence_digest": sha_digest,
-            "keccak256_digest": keccak_digest,
-            "bond_status": bond_status,
-            "cfmc_status": cfmc_status,
-        }
-    }
+    return {**base_dict, "data_mode": "modeled", "settlement_eligible": False,
+        "blockchain": {"status": "NOT_SUBMITTED", "transaction_confirmed": False,
+            "tx_hash": None, "block_number": None, "ipfs_cid": None, "ipfs_url": None,
+            "explorer_url": None, "assessment_id": None,
+            "evidence_digest": sha_digest, "keccak256_digest": keccak_digest,
+            "bond_status": {"notified": False, "triggered_bonds": []},
+            "cfmc_status": {"eligible": False},
+            "reason": "Risk analysis is modeled. No reviewed evidence-to-action adapter is installed."}}
 
 
 # ─── PHASE 14 SMART CONTRACT INFRASTRUCTURE & INVARIANT PIPELINE ─────────────
@@ -366,7 +281,7 @@ async def get_contract_ledger_health():
     return contract_ledger_controller.get_health()
 
 
-@router.post("/blockchain/phase14/pipeline", response_model=BlockchainAnchorModel)
+@router.post("/blockchain/phase14/pipeline", dependencies=[Depends(reject_legacy_action)], response_model=BlockchainAnchorModel)
 async def execute_phase14_pipeline(payload: Dict[str, Any]):
     """
     Executes PRD Phase 14 Operational Pipeline and returns BlockchainAnchorModel.
@@ -395,7 +310,7 @@ async def evaluate_parametric_bond_trigger(req: TriggerEvaluationRequest):
     )
 
 
-@router.post("/blockchain/parametric/settle")
+@router.post("/blockchain/parametric/settle", dependencies=[Depends(reject_legacy_action)])
 async def settle_parametric_disaster_bond(req: BondSettlementRequest):
     """
     Executes automated parametric smart bond settlement with circuit breaker failover.
@@ -411,7 +326,7 @@ async def settle_parametric_disaster_bond(req: BondSettlementRequest):
     )
 
 
-@router.post("/blockchain/parametric/cfmc/evaluate")
+@router.post("/blockchain/parametric/cfmc/evaluate", dependencies=[Depends(reject_legacy_action)])
 async def evaluate_cfmc_reward(req: CFMCMitigationRewardRequest):
     """
     Evaluates and issues Carbon Flood Mitigation Credit (CFMC) rewards.
@@ -434,7 +349,7 @@ async def get_parametric_insurance_health():
     return parametric_bond_controller.get_health()
 
 
-@router.post("/blockchain/phase15/pipeline", response_model=DisasterBondModel)
+@router.post("/blockchain/phase15/pipeline", dependencies=[Depends(reject_legacy_action)], response_model=DisasterBondModel)
 async def execute_phase15_pipeline(payload: Dict[str, Any]):
     """
     Executes PRD Phase 15 Operational Pipeline and returns DisasterBondModel.

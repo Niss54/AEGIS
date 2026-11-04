@@ -1,3 +1,5 @@
+from fastapi import Depends
+from backend.app.action_gate import reject_legacy_action
 """
 AEGIS-CLIMATE: Toucan Protocol Web3 Carbon Resilience Router
 Phase 29.4: Toucan Carbon Bridge & Retirement REST API Endpoints
@@ -20,7 +22,7 @@ logger = logging.getLogger("aegis.routes.carbon")
 router = APIRouter(tags=["Toucan Protocol Carbon Resilience & Retirement"])
 
 
-@router.post("/carbon/retire", response_model=RetirementCertificate)
+@router.post("/carbon/retire", dependencies=[Depends(reject_legacy_action)], response_model=RetirementCertificate)
 async def retire_carbon_credits(req: RetirementRequest):
     """
     Executes permanent on-chain carbon retirement for BCT/NCT/TCO2 credits on Polygon Amoy.
@@ -33,7 +35,7 @@ async def retire_carbon_credits(req: RetirementRequest):
         raise HTTPException(status_code=500, detail=f"Carbon retirement error: {str(e)}")
 
 
-@router.post("/carbon/auto-offset", response_model=RetirementCertificate)
+@router.post("/carbon/auto-offset", dependencies=[Depends(reject_legacy_action)], response_model=RetirementCertificate)
 async def auto_offset_flood_var(req: AutoOffsetRequest):
     """
     1-Click Auto-Offset Helper:
