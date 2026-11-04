@@ -108,14 +108,9 @@ async def anchor_evidence_bundle(evidence_id: str):
     if not record:
         raise HTTPException(status_code=404, detail=f"Evidence bundle '{evidence_id}' not found")
 
-    result = await chain_client.anchor_evidence(
-        digest=record.digest,
-        report_ref=record.analysis_id,
-        schema_version=1,
-        evidence_id=evidence_id
-    )
+    from backend.app.action_gate import reject_legacy_action
+    reject_legacy_action()
 
-    return result
 
 
 @router.get("/{evidence_id}/anchor-status", summary="Get Evidence Anchoring Status")
