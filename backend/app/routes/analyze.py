@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, BackgroundTasks
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 import httpx
+from backend.app.config import settings
 
 from backend.app.schemas import (
     AnalyzeRequest, UnifiedRiskResponse, Agent1Result, Agent2Result, Agent3Result,
@@ -268,6 +269,7 @@ async def bhasha_tts(payload: Dict[str, Any]):
     return {
         "status": "fallback",
         "source": "browser_speech",
+        "language": language_code,
         "language_code": language_code,
         "message": "Cloud neural TTS engines unconfigured or unavailable, using browser Web Speech API."
     }
@@ -854,7 +856,7 @@ async def get_executive_briefing_html(event_id: str):
   </div>
 
   <div style="margin-top: 24px; padding-top: 12px; border-top: 1px solid #E2E8F0; font-size: 11px; color: #A0AEC0; text-align: center;">
-    Generated autonomously by <b>AEGIS-CLIMATE</b> • Team Syntrix (Nishant Maurya (Solo Developer)) • Autonomous Multi-Agent Environmental Intelligence Platform
+    Generated autonomously by <b>AEGIS-CLIMATE</b> • Autonomous Multi-Agent Environmental Intelligence Platform
   </div>
 </body>
 </html>"""
