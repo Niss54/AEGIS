@@ -73,7 +73,7 @@ GLOBAL_HOTSPOTS: List[HotspotModel] = [
             basin_name="Ezine Stream Basin"
         )
     ),
-    # --- 4. USA: Southern California / Orange County (IEEE Committee Leadership) ---
+    # --- 4. USA: Southern California / Orange County ---
     HotspotModel(
         id="orange-county-santa-ana",
         name="Orange County — Santa Ana River & Newport Coastal Basin",
@@ -94,7 +94,7 @@ GLOBAL_HOTSPOTS: List[HotspotModel] = [
             basin_name="Santa Ana River Basin"
         )
     ),
-    # --- 5. ESTONIA: Baltic Sea Surge (IEEE Estonia Leadership) ---
+    # --- 5. ESTONIA: Baltic Sea Surge ---
     HotspotModel(
         id="parnu-baltic",
         name="Pärnu — Baltic Sea Surge & Lowland River Inundation",
