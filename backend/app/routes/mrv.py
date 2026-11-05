@@ -83,12 +83,14 @@ async def get_mrv_specification():
     Returns mathematical invariants, stoichiometric ratios, and biome kappa factors for Phase 30.3.
     """
     return {
-        "module": "Phase 30.3 Panda Protocol Satellite Algorithmic Carbon MRV Engine",
+        "module": "Legacy biomass simulation",
+        "data_mode": "synthetic",
+        "settlement_eligible": False,
         "stoichiometric_ratio_co2_to_c": f"44 / 12 = {STOICHIOMETRIC_CO2_RATIO:.5f}",
         "governing_invariants": {
             "biomass_growth": "Delta_Biomass = A * max(0, Delta_NDVI) * kappa_biome * f_canopy",
             "sequestered_co2": "Delta_CO2e = Delta_Biomass * (44 / 12)",
-            "cryptographic_proof": "proof_hash = Keccak-256(project_id || Delta_NDVI || Delta_Biomass || sequestered_co2e || wallet || timestamp)"
+            "cryptographic_proof": "simulation_digest = SHA-256(project_id || Delta_NDVI || Delta_Biomass || sequestered_co2e || wallet || timestamp)"
         },
         "biome_kappa_factors": {k.value: v for k, v in BIOME_KAPPA_FACTORS.items()},
         "supported_projects": [p.project_id for p in panda_mrv_engine.list_projects()],
