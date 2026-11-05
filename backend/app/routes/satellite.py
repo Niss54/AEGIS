@@ -44,7 +44,9 @@ async def ingest_satellite_telemetry(req: SatelliteIngestRequest):
     gee_dem = earth_observation_engine.get_google_earth_engine_dem(req.lat, req.lon, req.elevation_m)
 
     return {
-        "status": "success",
+        "status": "simulation",
+        "data_mode": "synthetic",
+        "settlement_eligible": False,
         "location": req.location_name,
         "coordinates": {"lat": req.lat, "lon": req.lon},
         "copernicus_sentinel2": sentinel2_data,
@@ -55,10 +57,7 @@ async def ingest_satellite_telemetry(req: SatelliteIngestRequest):
 
 @router.post("/analyze-multimodal")
 async def analyze_satellite_multimodal(req: MultimodalAnalysisRequest):
-    """
-    Executes Google Vertex AI Gemini 2.0 Flash Multimodal Spatial Reasoning
-    over satellite multispectral rasters, DEM slope gradients, and inundation contours.
-    """
+    """Analyze simulated satellite and terrain inputs for a demonstration."""
     result = earth_observation_engine.analyze_satellite_multimodal(
         lat=req.lat,
         lon=req.lon,
@@ -66,7 +65,7 @@ async def analyze_satellite_multimodal(req: MultimodalAnalysisRequest):
         depth_cm=req.waterlogging_depth_cm,
         weather_summary=req.weather_summary
     )
-    return result
+    return {**result, "status": "simulation"}
 
 
 @router.get("/layers/{hotspot_id}")

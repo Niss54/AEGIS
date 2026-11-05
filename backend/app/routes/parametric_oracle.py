@@ -1,3 +1,5 @@
+from fastapi import Depends
+from backend.app.action_gate import reject_legacy_action
 """
 AEGIS-CLIMATE: Multi-Sensor Parametric Oracle REST API Router
 Phase 28: Autonomous Climate Risk Smart Contract Oracles for Web3 Parametric Payouts
@@ -27,7 +29,7 @@ async def evaluate_parametric_trigger(inp: OracleConditionInput):
     return parametric_oracle_engine.evaluate_trigger_conditions(inp)
 
 
-@router.post("/oracle/auto-payout", response_model=OracleSettlementResponse)
+@router.post("/oracle/auto-payout", dependencies=[Depends(reject_legacy_action)], response_model=OracleSettlementResponse)
 async def execute_parametric_auto_payout(inp: OracleConditionInput):
     """
     Autonomous smart contract payout dispatcher.
