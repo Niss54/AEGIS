@@ -271,6 +271,8 @@ class EarthObservationEngine:
 
         return {
             "status": "success",
+            "data_mode": "synthetic",
+            "settlement_eligible": False,
             "location_name": location_name,
             "coordinates": {"lat": lat, "lon": lon},
             "satellite_provenance": sentinel_meta,
