@@ -1,0 +1,126 @@
+{
+  "artifact_file": "conformal_emissions_cqr_v1.joblib",
+  "artifact_sha256": "ddc3bcdbbba5ca2ce7a2979ed98ddeb6aec6dff3184db03e415def41c3876236",
+  "created_utc": "2026-11-26T10:32:18.184616+00:00",
+  "dataset_sha256": "744172e7f9ab88b1deb2d59c1ad6a58816c7024dedf9db92d2defa117a3634f7",
+  "dataset_source": "Climate TRACE v5.10.0 iron-and-steel + Ember yearly electricity (CC BY 4.0)",
+  "features": [
+    "route_code",
+    "capacity_tpy",
+    "grid_gco2_kwh",
+    "ct_prior_ef"
+  ],
+  "method": "EMBEDPROOF_SPLIT_CQR_HGBR_V1",
+  "model_id": "conformal_emissions_cqr_v1",
+  "model_version_hash": "0xddc3bcdbbba5ca2ce7a2979ed98ddeb6aec6dff3184db03e415def41c3876236",
+  "offsets": {
+    "no_prior": {
+      "BF-BOF": {
+        "lower": 0.0011459032611806919,
+        "n_plants": 70,
+        "n_rows": 4272,
+        "upper": 0.00021326053505088538
+      },
+      "DRI-EAF": {
+        "lower": 0.494219876682121,
+        "n_plants": 13,
+        "n_rows": 788,
+        "upper": 0.8691064202230563
+      },
+      "EAF": {
+        "lower": 0.03333153979044956,
+        "n_plants": 108,
+        "n_rows": 6598,
+        "upper": 0.41669683631386567
+      }
+    },
+    "with_prior": {
+      "BF-BOF": {
+        "lower": -0.031234030753827025,
+        "n_plants": 70,
+        "n_rows": 3709,
+        "upper": 6.072900977649454e-07
+      },
+      "DRI-EAF": {
+        "lower": 0.21091476681382337,
+        "n_plants": 12,
+        "n_rows": 688,
+        "upper": -0.011039739209636634
+      },
+      "EAF": {
+        "lower": 0.010606172720560803,
+        "n_plants": 107,
+        "n_rows": 5736,
+        "upper": 0.020146787540711197
+      }
+    }
+  },
+  "split_counts": {
+    "calib": 11658,
+    "test": 10590,
+    "train": 30621
+  },
+  "target": "see_tco2_per_t",
+  "test_no_prior": {
+    "by_route": {
+      "BF-BOF": {
+        "coverage_90": 0.8635,
+        "mae_q50": 0.029,
+        "mean_width": 0.1294,
+        "n_rows": 3649
+      },
+      "DRI-EAF": {
+        "coverage_90": 0.8785,
+        "mae_q50": 0.4857,
+        "mean_width": 1.9317,
+        "n_rows": 642
+      },
+      "EAF": {
+        "coverage_90": 0.9592,
+        "mae_q50": 0.0933,
+        "mean_width": 0.8252,
+        "n_rows": 6299
+      }
+    },
+    "coverage_calibrated": 0.9213,
+    "coverage_raw": 0.8332,
+    "mae_improvement_vs_baseline": 0.4924,
+    "mae_q50": 0.0949,
+    "mae_route_median_baseline": 0.187,
+    "mean_interval_width": 0.6525,
+    "n_plants": 173,
+    "n_rows": 10590,
+    "nominal_coverage": 0.9
+  },
+  "test_with_prior": {
+    "by_route": {
+      "BF-BOF": {
+        "coverage_90": 0.8726,
+        "mae_q50": 0.0258,
+        "mean_width": 0.1669,
+        "n_rows": 3147
+      },
+      "DRI-EAF": {
+        "coverage_90": 0.9212,
+        "mae_q50": 0.1711,
+        "mean_width": 0.7984,
+        "n_rows": 546
+      },
+      "EAF": {
+        "coverage_90": 0.9405,
+        "mae_q50": 0.0369,
+        "mean_width": 0.1959,
+        "n_rows": 5515
+      }
+    },
+    "coverage_calibrated": 0.9162,
+    "coverage_raw": 0.8679,
+    "mae_improvement_vs_baseline": 0.7812,
+    "mae_q50": 0.0411,
+    "mae_route_median_baseline": 0.1877,
+    "mean_interval_width": 0.2217,
+    "n_plants": 172,
+    "n_rows": 9208,
+    "nominal_coverage": 0.9
+  }
+}
