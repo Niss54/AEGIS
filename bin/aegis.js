@@ -15,7 +15,9 @@ const readline = require("readline");
 const https = require("https");
 const crypto = require("crypto");
 
-const VERSION = "3.6.6";
+const {version: VERSION} = require("../package.json");
+const {serve, settings, catalog} = require("../lib/mcp");
+const {evidenceCommand} = require("../lib/commands");
 
 // ANSI Terminal Colors
 const C = {
@@ -40,8 +42,8 @@ const BANNER_ART = [
 ].join("\n");
 const BANNER = `
 ${C.cyan}${C.bold}${BANNER_ART}${C.reset}
-${C.bold}AEGIS-CLIMATE v${VERSION} — Planetary Resilience & Parametric Climate Finance${C.reset}
-${C.gray}Track 4: Climate Data & Environmental Monitoring · Deterministic Local Testbed${C.reset}
+${C.bold}AEGIS-CLIMATE v${VERSION} — Evidence-Verified Climate Planning & Risk CLI${C.reset}
+${C.gray}Environmental Risk, Planning & Sorted-JSON Integrity Fingerprinting (Local Testbed)${C.reset}
 `;
 
 // Offline Pre-Configured Global Hotspots Dictionary
@@ -79,7 +81,7 @@ const MCP_TOOLS = [
   },
   {
     name: "delineate_watershed",
-    description: "Executes Deltares HydroMT computational hydrography, D8 single-direction flow routing, and Topographic Wetness Index (TWI) matrix calculation.",
+    description: "Shows a fixed illustrative watershed fixture. No raster routing runs in the npm scenario tool.",
     inputSchema: {
       type: "object",
       properties: {
@@ -103,7 +105,7 @@ const MCP_TOOLS = [
   },
   {
     name: "verify_biomass_carbon_mrv",
-    description: "Verifies multi-temporal Sentinel-2 MSI biomass accretion and mints Carbon Flood Mitigation Credits (CFMC) for wetland sponge infrastructure.",
+    description: "Unavailable legacy minting action. Use audit_forest_evidence to inspect measured vegetation change.",
     inputSchema: {
       type: "object",
       properties: {
@@ -115,7 +117,7 @@ const MCP_TOOLS = [
   },
   {
     name: "verify_evidence_integrity",
-    description: "Validates recursive key-sorted JSON hashing and formats SHA-256/Keccak-256 evidence digests for EVM testbed verification.",
+    description: "Checks 0x-prefixed 32-byte hex formatting only. Use audit_forest_evidence or verify_portable_review to check actual evidence.",
     inputSchema: {
       type: "object",
       properties: {
@@ -198,16 +200,16 @@ function resolveCityCoordinates(query) {
   });
 }
 
-// RFC-8785 JSON Canonicalization Scheme (Deterministic Recursive Key-Sorting)
-function canonicalizeRFC8785(val) {
+// Deterministic Recursive Key-Sorting JSON Serialization (Explicitly not full RFC 8785 JCS)
+function canonicalizeSortedJson(val) {
   if (val === null || typeof val !== "object") {
     return JSON.stringify(val);
   }
   if (Array.isArray(val)) {
-    return "[" + val.map(canonicalizeRFC8785).join(",") + "]";
+    return "[" + val.map(canonicalizeSortedJson).join(",") + "]";
   }
   const keys = Object.keys(val).sort();
-  return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalizeRFC8785(val[k])).join(",") + "}";
+  return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalizeSortedJson(val[k])).join(",") + "}";
 }
 
 // Deterministic Physics Engine (Zero-Downtime Autonomous Edge Execution)
@@ -227,6 +229,8 @@ function computeLocalFloodPhysics(lat, lon, locationName, elevationM, rainMm, sa
   const varUsd = Math.round(varInr / fxUsdRate);
 
   const payload = {
+    data_mode: "modeled_scenario",
+    settlement_eligible: false,
     event_id: `AEGIS-${Date.now().toString(36).toUpperCase()}`,
     location_name: locationName,
     lat,
@@ -246,7 +250,7 @@ function computeLocalFloodPhysics(lat, lon, locationName, elevationM, rainMm, sa
     },
     agent2: {
       waterlogging_depth_cm: depthCm,
-      dem_resolution_m: 30.0,
+      dem_resolution_m: null,
       flow_accumulation_cells: Math.round(depthCm * 14.2),
       inundation_area_sqkm: Number((depthCm * 0.048).toFixed(2)),
       topographic_wetness_index: Number((9.2 + riskScore * 4.6).toFixed(2))
@@ -257,17 +261,17 @@ function computeLocalFloodPhysics(lat, lon, locationName, elevationM, rainMm, sa
       fx_usd_assumption_inr: fxUsdRate,
       insurance_shortfall_pct: Number((riskScore * 38.5).toFixed(1)),
       brsr_disclosure_tier: riskTier === "CRITICAL" ? "MANDATORY_DISCLOSURE_PRINCIPLE_6" : "MONITOR",
-      parametric_payout_triggered: depthCm >= 50
+      modeled_threshold_met: depthCm >= 50,
+      parametric_payout_triggered: false
     }
   };
 
-  const canonicalStr = canonicalizeRFC8785(payload);
+  const canonicalStr = canonicalizeSortedJson(payload);
   const hash = "0x" + crypto.createHash("sha256").update(canonicalStr).digest("hex");
   payload.cryptographic_proof = {
     canonical_sha256: hash,
-    rfc8785_canonical_sha256: hash,
-    serialization_method: "recursive_key_sorted_json",
-    conformance_status: "UNVERIFIED_AGAINST_RFC8785_TEST_VECTORS",
+    serialization_method: "aegis-canonical-sorted-json",
+    conformance_status: "LOCAL_SORTED_JSON_SHA256",
     testbed_status: "Deterministic Local Testbed Fingerprint",
     polygon_amoy_status: "NOT_BROADCAST_IN_CLI"
   };
@@ -324,13 +328,13 @@ async function runAnalyze(cityQuery, rainArg, satArg) {
 
   console.log(`\n${C.green}✓ STAGE 3: FINANCIAL EXPOSURE & PARAMETRIC RULES${C.reset}`);
   console.log(`  • Notional Exposure    : ${C.bold}$${(res.agent3.value_at_risk_usd / 1000000).toFixed(1)}M USD${C.reset} (Global Municipal & Corporate Value-at-Risk Proxy)`);
-  console.log(`  • Parametric Bond Rule : ${res.agent3.parametric_payout_triggered ? C.green + "THRESHOLD SATISFIED (DisasterBond.sol PoC Rule Met)" : C.gray + "THRESHOLD NOT REACHED"}${C.reset}`);
+  console.log(`  • Parametric Bond Rule : ${res.agent3.modeled_threshold_met ? C.green + "THRESHOLD SATISFIED (DisasterBond.sol PoC Rule Met)" : C.gray + "THRESHOLD NOT REACHED"}${C.reset}`);
   console.log(`  • Settlement Status    : ${C.dim}Local trigger satisfied; no on-chain fund transfer executed in CLI${C.reset}`);
 
   console.log(`\n${C.magenta}✓ STAGE 4: LOCAL EVIDENCE FINGERPRINT${C.reset}`);
-  console.log(`  • Local Canonical Hash : ${C.bold}${res.cryptographic_proof.rfc8785_canonical_sha256}${C.reset}`);
-  console.log(`  • Serialization        : ${C.dim}recursive key-sorted JSON (RFC-8785 test vectors not yet verified)${C.reset}`);
-  console.log(`  • Digest               : ${C.dim}local SHA-256, conformance unverified against RFC-8785 test suite${C.reset}`);
+  console.log(`  • Local Canonical Hash : ${C.bold}${res.cryptographic_proof.canonical_sha256}${C.reset}`);
+  console.log(`  • Serialization        : ${C.dim}aegis-canonical-sorted-json (recursive key-sorted JSON)${C.reset}`);
+  console.log(`  • Digest               : ${C.dim}local SHA-256 over sorted JSON preimage${C.reset}`);
   console.log(`  • On-Chain Anchoring   : ${C.dim}NOT EXECUTED BY THIS CLI (Local deterministic testbed mode)${C.reset}\n`);
 
   console.log(`${C.gray}Demo mode: simulated rainfall and deterministic estimates only. This CLI computes a local SHA-256 fingerprint. It does not validate source-data truth, publish to Polygon Amoy, or execute financial settlement.${C.reset}\n`);
@@ -339,157 +343,47 @@ async function runAnalyze(cityQuery, rainArg, satArg) {
 // -------------------------------------------------------------
 // MCP STDIO SERVER (JSON-RPC 2.0 for Claude & Cursor)
 // -------------------------------------------------------------
-function runMcpServer() {
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: false
-  });
-
-  rl.on("line", async (line) => {
-    line = line.trim();
-    if (!line) return;
-    try {
-      const msg = JSON.parse(line);
-      const reqId = msg.id;
-      const method = msg.method;
-      const params = msg.params || {};
-
-      if (method === "initialize") {
-        const response = {
-          jsonrpc: "2.0",
-          id: reqId,
-          result: {
-            protocolVersion: "2024-11-05",
-            capabilities: { tools: { listChanged: false } },
-            serverInfo: {
-              name: "aegis-climate-mcp-cli",
-              version: VERSION,
-              description: "AEGIS Autonomous Multi-Agent Climate & Financial Risk Engine"
-            }
-          }
-        };
-        process.stdout.write(JSON.stringify(response) + "\n");
-        return;
-      }
-
-      if (method === "tools/list" || method === "list_tools") {
-        const response = {
-          jsonrpc: "2.0",
-          id: reqId,
-          result: { tools: MCP_TOOLS }
-        };
-        process.stdout.write(JSON.stringify(response) + "\n");
-        return;
-      }
-
-      if (method === "tools/call") {
-        const toolName = params.name;
-        const args = params.arguments || {};
-
-        let executionResult = {};
-        if (toolName === "run_flood_classifier") {
-          const rain = args.rainfall_mm !== undefined ? Number(args.rainfall_mm) : 95;
-          const sat = args.soil_saturation_pct !== undefined ? Number(args.soil_saturation_pct) : 80;
-          const elev = args.elevation_m !== undefined ? Number(args.elevation_m) : 20;
-
-          if (isNaN(rain) || rain < 0) {
-            process.stdout.write(JSON.stringify({
-              jsonrpc: "2.0",
-              id: reqId,
-              error: { code: -32602, message: "Invalid parameters: rainfall_mm must be a non-negative number." }
-            }) + "\n");
-            return;
-          }
-          if (isNaN(sat) || sat < 0 || sat > 100) {
-            process.stdout.write(JSON.stringify({
-              jsonrpc: "2.0",
-              id: reqId,
-              error: { code: -32602, message: "Invalid parameters: soil_saturation_pct must be between 0 and 100." }
-            }) + "\n");
-            return;
-          }
-          executionResult = computeLocalFloodPhysics(19.0728, 72.8797, "Mumbai Centroid", elev, rain, sat);
-        } else if (toolName === "delineate_watershed") {
-          executionResult = {
-            basin_id: args.basin_id || "mumbai_mithi",
-            d8_flow_direction: "COMPUTED_STEEPEST_DESCENT",
-            mean_twi: 10.42,
-            manning_roughness: 0.015,
-            peak_runoff_velocity_ms: 2.14
-          };
-        } else if (toolName === "evaluate_financial_var") {
-          const d = args.depth_cm || 60;
-          const principal = args.asset_valuation_usd || 10000000;
-          executionResult = {
-            depth_cm: d,
-            damage_factor: Number((d / 120).toFixed(3)),
-            direct_asset_loss_usd: Math.round(principal * (d / 120)),
-            parametric_payout_eligible: d >= 50
-          };
-        } else if (toolName === "verify_biomass_carbon_mrv") {
-          const delta = args.delta_ndvi || 0.15;
-          executionResult = {
-            project_id: args.project_id || "prj_mumbai_mangrove",
-            delta_ndvi: delta,
-            biome_sponge_factor: 14.2,
-            verified_sequestered_co2e_tons: Number((delta * 120.0 * 14.2 * 0.47 * 3.67).toFixed(2)),
-            minted_tokens: Number((delta * 120.0 * 14.2 * 0.47 * 3.67).toFixed(2)),
-            status: "VERIFIED_SENTINEL_2_ALGORITHMIC_PROOF"
-          };
-        } else if (toolName === "verify_evidence_integrity") {
-          executionResult = {
-            digest: args.evidence_digest,
-            is_valid_sha256: typeof args.evidence_digest === "string" && args.evidence_digest.startsWith("0x") && args.evidence_digest.length === 66,
-            status: "Deterministic Local Testbed (40/40 Hardhat test suite passing); public on-chain ledger verification not executed in this CLI."
-          };
-        } else {
-          process.stdout.write(JSON.stringify({
-            jsonrpc: "2.0",
-            id: reqId,
-            error: { code: -32601, message: `Tool '${toolName}' not found.` }
-          }) + "\n");
-          return;
-        }
-
-        const response = {
-          jsonrpc: "2.0",
-          id: reqId,
-          result: {
-            content: [{ type: "text", text: JSON.stringify(executionResult, null, 2) }],
-            isError: false
-          }
-        };
-        process.stdout.write(JSON.stringify(response) + "\n");
-        return;
-      }
-
-      process.stdout.write(JSON.stringify({
-        jsonrpc: "2.0",
-        id: reqId,
-        error: { code: -32601, message: `Method '${method}' unrecognized.` }
-      }) + "\n");
-    } catch (err) {
-      process.stdout.write(JSON.stringify({
-        jsonrpc: "2.0",
-        id: null,
-        error: { code: -32700, message: `Parse error: ${err.message}` }
-      }) + "\n");
-    }
-  });
+function numberArgument(value, name, minimum = -Infinity, maximum = Infinity) {
+  if (!Number.isFinite(value) || value < minimum || value > maximum) throw new Error(`Invalid numeric parameter: ${name}`);
+  return value;
 }
 
-// -------------------------------------------------------------
-// LIST TOOLS
-// -------------------------------------------------------------
-function listTools() {
-  console.log(BANNER);
-  console.log(`${C.cyan}${C.bold}AEGIS MODEL CONTEXT PROTOCOL (MCP) TOOL REGISTRY (v2024-11-05):${C.reset}\n`);
-  MCP_TOOLS.forEach((t, i) => {
-    console.log(`${C.green}${i + 1}. [${t.name}]${C.reset}`);
-    console.log(`   ${t.description}`);
-    console.log(`   ${C.gray}Schema: ${JSON.stringify(t.inputSchema.properties)}${C.reset}\n`);
-  });
+function runLegacyTool(name, args) {
+  switch (name) {
+    case "run_flood_classifier": {
+      const rain = numberArgument(args.rainfall_mm, "rainfall_mm", 0);
+      const sat = numberArgument(args.soil_saturation_pct, "soil_saturation_pct", 0, 100);
+      const elevation = numberArgument(args.elevation_m ?? 20, "elevation_m");
+      return computeLocalFloodPhysics(19.0728, 72.8797, "Mumbai Centroid", elevation, rain, sat);
+    }
+    case "delineate_watershed":
+      return {data_mode: "illustrative_fixture", basin_id: args.basin_id, d8_flow_direction: "NOT_COMPUTED",
+        mean_twi: 10.42, manning_roughness: 0.015, peak_runoff_velocity_ms: 2.14};
+    case "evaluate_financial_var": {
+      const depth = numberArgument(args.depth_cm, "depth_cm", 0);
+      const principal = numberArgument(args.asset_valuation_usd ?? 10000000, "asset_valuation_usd", 0);
+      return {data_mode: "modeled_scenario", depth_cm: depth, damage_factor: Number((depth / 120).toFixed(3)),
+        direct_asset_loss_usd: Math.round(principal * (depth / 120)), modeled_threshold_met: depth >= 50,
+        parametric_payout_eligible: false, settlement_eligible: false};
+    }
+    case "verify_biomass_carbon_mrv":
+      throw new Error("ACTION_NOT_AUTHORIZED: NDVI alone cannot verify carbon or mint credits. Use audit_forest_evidence.");
+    case "verify_evidence_integrity":
+      return {digest: args.evidence_digest, digest_format_valid: typeof args.evidence_digest === "string" && /^0x[0-9a-f]{64}$/i.test(args.evidence_digest),
+        content_verified: false, settlement_verified: false};
+    default:
+      throw new Error("Unknown tool");
+  }
+}
+
+function runMcpServer() {
+  return serve(settings(), MCP_TOOLS, runLegacyTool);
+}
+
+function listTools(json = false) {
+  const tools = catalog(settings(), MCP_TOOLS);
+  if (json) console.log(JSON.stringify(tools, null, 2));
+  else for (const tool of tools) console.log(`${tool.name}  ${tool.description}`);
 }
 
 // -------------------------------------------------------------
@@ -507,7 +401,7 @@ function startInteractiveWizard() {
   console.log(`  ${C.cyan}[7]${C.reset} 🇮🇳 Bengaluru — Bellandur Tech Corridor (Urban Lake Breach)`);
   console.log(`  ${C.cyan}[8]${C.reset} ✍️  Type Any Custom City or Coordinates (e.g. Lucknow, Tokyo, Varanasi, London)`);
   console.log(`  ${C.cyan}[9]${C.reset} 🔌 Start MCP Stdio Server (for Claude Desktop / Cursor IDE)`);
-  console.log(`  ${C.cyan}[0]${C.reset} 📋 List All 14 Model Context Protocol Climate Tools\n`);
+  console.log(`  ${C.cyan}[0]${C.reset} 📋 List available MCP tools\n`);
 
   const rl = readline.createInterface({
     input: process.stdin,
@@ -540,7 +434,7 @@ function startInteractiveWizard() {
       });
     } else if (ans === "9") {
       console.log(`${C.green}Starting MCP Stdio Server (JSON-RPC 2.0)...${C.reset}`);
-      runMcpServer();
+      await runMcpServer();
     } else if (ans === "0") {
       listTools();
     } else {
@@ -555,35 +449,52 @@ function startInteractiveWizard() {
 // -------------------------------------------------------------
 const args = process.argv.slice(2);
 
-if (args.length === 0) {
-  // If user runs just `npx aegis-climate` or `node bin/aegis.js`
-  startInteractiveWizard();
-} else {
-  const first = args[0].toLowerCase();
-
-  if (first === "mcp") {
-    runMcpServer();
-  } else if (first === "tools" || first === "list-tools") {
-    listTools();
-  } else if (first === "help" || first === "--help" || first === "-h") {
-    console.log(BANNER);
-    console.log(`${C.bold}USAGE:${C.reset}`);
-    console.log(`  ${C.cyan}npx aegis-climate${C.reset}                         (Interactive Menu Wizard)`);
-    console.log(`  ${C.cyan}npx aegis-climate lucknow${C.reset}                 (Analyze any city directly)`);
-    console.log(`  ${C.cyan}npx aegis-climate analyze tokyo --rain 130${C.reset}   (Analyze with parameters)`);
-    console.log(`  ${C.cyan}npx aegis-climate mcp${C.reset}                     (Start MCP Stdio Server)`);
-    console.log(`  ${C.cyan}npx aegis-climate tools${C.reset}                   (List MCP tools)\n`);
+async function main() {
+  if (args.length === 0) {
+    // If user runs just `npx aegis-climate` or `node bin/aegis.js`
+    startInteractiveWizard();
   } else {
-    // If command is `analyze <city>` or directly `<city>`
-    let city = first === "analyze" ? (args[1] || "singapore") : first;
-    let rain = null;
-    let sat = null;
+    const first = args[0].toLowerCase();
 
-    for (let i = 1; i < args.length; i++) {
-      if (args[i] === "--rain" && args[i + 1]) rain = args[i + 1];
-      if (args[i] === "--sat" && args[i + 1]) sat = args[i + 1];
+    if (["demo", "review", "forest", "water"].includes(first) || (first === "mcp" && args.length > 1)) {
+      process.exitCode = await evidenceCommand(first, args.slice(1), __filename);
+    } else if (first === "--version" || first === "-v") {
+      console.log(VERSION);
+    } else if (first === "mcp") {
+      await runMcpServer();
+    } else if (first === "tools" || first === "list-tools") {
+      listTools(args.includes("--json"));
+    } else if (first === "help" || first === "--help" || first === "-h") {
+      console.log(BANNER);
+      console.log(`${C.bold}USAGE:${C.reset}`);
+      console.log("  aegis demo [--json]                         Audit Bhuj evidence and challenge one image");
+      console.log("  aegis forest verify DIR --sha256 DIGEST      Verify a pinned forest export and its images");
+      console.log("  aegis review verify FILE --trust KEYS [--require-approved]");
+      console.log("  aegis water example                         Print editable 24-hour schedules as JSON");
+      console.log("  aegis water compare FILE|-|--example --hub URL");
+      console.log("  aegis mcp config [--hub URL] [--trust KEYS] [--forest-dir DIR --sha256 DIGEST]");
+      console.log(`  ${C.cyan}npx aegis-climate${C.reset}                         (Interactive Menu Wizard)`);
+      console.log(`  ${C.cyan}npx aegis-climate lucknow${C.reset}                 (Analyze any city directly)`);
+      console.log(`  ${C.cyan}npx aegis-climate analyze tokyo --rain 130${C.reset}   (Analyze with parameters)`);
+      console.log(`  ${C.cyan}npx aegis-climate mcp${C.reset}                     (Start MCP Stdio Server)`);
+      console.log(`  ${C.cyan}npx aegis-climate tools${C.reset}                   (List MCP tools)\n`);
+    } else {
+      // If command is `analyze <city>` or directly `<city>`
+      let city = first === "analyze" ? (args[1] || "singapore") : first;
+      let rain = null;
+      let sat = null;
+
+      for (let i = 1; i < args.length; i++) {
+        if (args[i] === "--rain" && args[i + 1]) rain = args[i + 1];
+        if (args[i] === "--sat" && args[i + 1]) sat = args[i + 1];
+      }
+
+      await runAnalyze(city, rain, sat);
     }
-
-    runAnalyze(city, rain, sat);
   }
 }
+
+main().catch(err => {
+  console.error(err.message);
+  process.exitCode = 2;
+});
