@@ -1,0 +1,155 @@
+{
+  "artifact_file": "conformal_hydrology_cqr_v1.joblib",
+  "artifact_sha256": "a3f503806b3b171d697e1f9e8131d2c47abaea48c486921a3be38cf76f0e6cfe",
+  "created_utc": "2026-11-26T10:31:32.481066+00:00",
+  "dataset_sha256": "e8ffdc9624e261df0f1fef700459570d346f3e1bc2cd437a35b687b8bfa9d673",
+  "features": [
+    "coastal",
+    "elevation_m",
+    "precip_1d_mm",
+    "precip_3d_mm",
+    "precip_7d_mm",
+    "soil_moisture_pct",
+    "rel_humidity_pct",
+    "doy_sin",
+    "doy_cos",
+    "discharge_lag_mean_m3s"
+  ],
+  "method": "SPLIT_CQR_HGBR_V1",
+  "model_id": "conformal_hydrology_cqr_v1",
+  "model_version_hash": "0xa3f503806b3b171d697e1f9e8131d2c47abaea48c486921a3be38cf76f0e6cfe",
+  "offsets": {
+    "no_prior": {
+      "0_0": {
+        "n_rows": 2704,
+        "q_hat": 0.029624987917488688
+      },
+      "0_1": {
+        "n_rows": 1282,
+        "q_hat": 0.011427817538205431
+      },
+      "1_0": {
+        "n_rows": 1534,
+        "q_hat": 0.0
+      },
+      "1_1": {
+        "n_rows": 732,
+        "q_hat": 0.0
+      }
+    },
+    "with_prior": {
+      "0_0": {
+        "n_rows": 2691,
+        "q_hat": 0.32709278457560265
+      },
+      "0_1": {
+        "n_rows": 1282,
+        "q_hat": 0.1652715411911414
+      },
+      "1_0": {
+        "n_rows": 1534,
+        "q_hat": 0.007814952613751563
+      },
+      "1_1": {
+        "n_rows": 732,
+        "q_hat": 4.723596309864214e-06
+      }
+    }
+  },
+  "split_counts": {
+    "calib": 6252,
+    "test": 6323,
+    "train": 18907
+  },
+  "station_baselines_m3s": {
+    "ahmedabad_sabarmati": 1.39,
+    "bengaluru_vrishabhavathi": 0.75,
+    "delhi_yamuna": 221.84,
+    "guwahati_brahmaputra": 1.445,
+    "kochi_periyar": 11.19,
+    "kolkata_hooghly": 7.27,
+    "mumbai_mithi": 1.0,
+    "patna_ganga": 1.56,
+    "silchar_barak": 532.33,
+    "surat_tapi": 0.94,
+    "varanasi_ganga": 1008.25
+  },
+  "target": "river_discharge_m3s",
+  "target_scale": "log1p_conformal_expm1",
+  "test_no_prior": {
+    "coverage_calibrated": 0.9133,
+    "coverage_raw": 0.8874,
+    "mae_improvement_vs_baseline": 0.1357,
+    "mae_q50_m3s": 291.2733,
+    "mae_station_median_baseline_m3s": 336.9858,
+    "median_interval_width_m3s": 82.662,
+    "n_rows": 6323,
+    "n_stations": 11,
+    "nominal_coverage": 0.9,
+    "pinball_log1p": 0.1033,
+    "subgroups": {
+      "coastal": {
+        "coverage_90": 0.9116,
+        "mae_q50": 4.1493,
+        "median_width": 62.6114,
+        "n": 2284
+      },
+      "inland": {
+        "coverage_90": 0.9143,
+        "mae_q50": 453.638,
+        "median_width": 166.3142,
+        "n": 4039
+      },
+      "monsoon_jun_sep": {
+        "coverage_90": 0.8758,
+        "mae_q50": 761.8892,
+        "median_width": 114.3276,
+        "n": 2005
+      },
+      "non_monsoon": {
+        "coverage_90": 0.9308,
+        "mae_q50": 72.7497,
+        "median_width": 72.2539,
+        "n": 4318
+      }
+    }
+  },
+  "test_with_prior": {
+    "coverage_calibrated": 0.8789,
+    "coverage_raw": 0.7934,
+    "mae_improvement_vs_baseline": 0.4702,
+    "mae_q50_m3s": 179.6383,
+    "mae_station_median_baseline_m3s": 339.0568,
+    "median_interval_width_m3s": 7.3348,
+    "n_rows": 6284,
+    "n_stations": 11,
+    "nominal_coverage": 0.9,
+    "pinball_log1p": 0.0665,
+    "subgroups": {
+      "coastal": {
+        "coverage_90": 0.8587,
+        "mae_q50": 2.9975,
+        "median_width": 5.0469,
+        "n": 2258
+      },
+      "inland": {
+        "coverage_90": 0.8902,
+        "mae_q50": 278.7081,
+        "median_width": 10.3323,
+        "n": 4026
+      },
+      "monsoon_jun_sep": {
+        "coverage_90": 0.8549,
+        "mae_q50": 468.3788,
+        "median_width": 14.9469,
+        "n": 2005
+      },
+      "non_monsoon": {
+        "coverage_90": 0.8902,
+        "mae_q50": 44.3439,
+        "median_width": 3.4768,
+        "n": 4279
+      }
+    }
+  }
+}
