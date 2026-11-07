@@ -9,8 +9,8 @@ import "./IZKTelemetryVerifier.sol";
 /**
  * @title AgenticSettlementPool
  * @notice Autonomous Stablecoin Emergency Relief Liquidity Pool.
- * @dev Direct implementation of Judge Revanth Reddy Airre's IEEE research on
- *      "Stablecoin Settlement Architectures for AI Agents".
+ * @dev Parametric stablecoin liquidity pool testbed for verified disaster
+ *      mitigation workflows and double-counting prevention.
  *
  *      Features:
  *      1. Programmatic USDC / ERC-20 micro-settlement tranches triggered by autonomous agents.

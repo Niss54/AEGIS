@@ -6,7 +6,7 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 /**
  * @title AEGISRiskLedger
  * @notice Immutable on-chain ledger for AEGIS-CLIMATE multi-agent risk assessments.
- * @dev Deployed on Polygon Amoy Testnet for IEEE ClimateChain Hackathon 2026.
+ * @dev EVM smart contract ledger for AEGIS-CLIMATE multi-agent risk assessments.
  *      Anchors Agent 1, Agent 2, and Agent 3 outputs with their IPFS CIDs.
  */
 contract AEGISRiskLedger is Ownable {
