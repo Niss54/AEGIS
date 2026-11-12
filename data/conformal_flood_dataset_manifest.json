@@ -1,0 +1,22 @@
+{
+  "schema": "aegis.conformal_dataset.v1",
+  "created_utc": "2026-11-26T10:24:06.984418+00:00",
+  "sources": [
+    "Open-Meteo Historical Weather Archive (ERA5 Reanalysis)",
+    "Open-Meteo Global Flood API (Copernicus GloFAS river discharge)",
+    "Open-Meteo Elevation API (Copernicus DEM)"
+  ],
+  "dataset_path": "data/conformal_flood_dataset.csv",
+  "dataset_sha256": "e8ffdc9624e261df0f1fef700459570d346f3e1bc2cd437a35b687b8bfa9d673",
+  "total_rows": 31482,
+  "station_count": 11,
+  "rows_by_split": {
+    "calib": 4015,
+    "test": 7381,
+    "train": 20086
+  },
+  "date_range": [
+    "2018-01-01",
+    "2025-11-01"
+  ]
+}
