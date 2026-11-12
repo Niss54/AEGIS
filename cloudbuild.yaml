@@ -1,6 +1,6 @@
 # ==============================================================================
 # Google Cloud Build Pipeline for AEGIS-CLIMATE
-# Auto-builds, tests, and deploys to Google Cloud Run (IEEE Hackathon 2026)
+# Auto-builds, tests, and deploys to Google Cloud Run
 # ==============================================================================
 steps:
   # Step 1: Run automated test suite
