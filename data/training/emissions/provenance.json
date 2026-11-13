@@ -1,0 +1,56 @@
+{
+  "schema": "aegis.training_dataset_provenance.v1",
+  "datasets": {
+    "steel_facility_months.csv": {
+      "sha256": "744172e7f9ab88b1deb2d59c1ad6a58816c7024dedf9db92d2defa117a3634f7",
+      "row_count": 52869,
+      "plant_count": 866,
+      "columns": [
+        "source_id",
+        "iso3",
+        "route",
+        "year",
+        "month",
+        "capacity_tpy",
+        "see_tco2_per_t",
+        "ct_ef_direct",
+        "ct_capacity_factor",
+        "ct_method",
+        "ct_ef_confidence"
+      ],
+      "units": {
+        "capacity_tpy": "tonnes_steel_per_year",
+        "see_tco2_per_t": "tCO2e_per_tonne_steel",
+        "ct_ef_direct": "tCO2e_per_tonne_steel",
+        "ct_capacity_factor": "dimensionless_fraction"
+      },
+      "join_keys": [
+        "source_id",
+        "iso3",
+        "year",
+        "month"
+      ],
+      "source_release": "Climate TRACE Emissions Inventory v5.10.0 (Aug 2026) iron-and-steel",
+      "usage_terms": "CC BY 4.0 (Creative Commons Attribution 4.0 International); modelled estimates, not stack measurements"
+    },
+    "grid_intensity_ember_annual.csv": {
+      "sha256": "9286f7ccc749a5a8f97ff6134855401ae361df7b7a92d1bcbc9cfe99d40f62ba",
+      "row_count": 1556,
+      "country_count": 212,
+      "columns": [
+        "iso3",
+        "year",
+        "gco2_per_kwh"
+      ],
+      "units": {
+        "gco2_per_kwh": "gCO2_per_kWh"
+      },
+      "join_keys": [
+        "iso3",
+        "year"
+      ],
+      "source_release": "Ember Yearly Electricity Data (CO2 intensity, retrieved 2026-10-18)",
+      "usage_terms": "CC BY 4.0 (Creative Commons Attribution 4.0 International)"
+    }
+  }
+}
