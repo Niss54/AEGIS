@@ -1,17 +1,13 @@
 # ⛓️ AEGIS-CHAIN: Smart Contract Deployment, EVM Adapters & Runbook
 
-> **Conforms to:** [`AEGIS_PRD_2_Engineering_Blockchain.md`](../AEGIS_PRD_2_Engineering_Blockchain.md) — Sections 7, 8, and Requirements `E-073` through `E-096`.
-
 ---
 
-## 0. Bytecode Transparency & Auditor Defense
+## 0. Bytecode Transparency & Audit Boundaries
 
 > [!IMPORTANT]
-> **Bytecode Transparency & Audit Defense Notice:**  
+> **Bytecode Transparency Notice:**
 > We explicitly do **not** claim that contract addresses in `blockchain/deployments/polygonAmoy.json` are "live mainnet contracts".  
-> As officially declared across our competition submission:  
-> **"EVM Cryptographic Protocol & Deterministic Testbed (40/40 Hardhat tests passing) with live RFC-8785 Keccak-256 evidence hashing and IPFS Pinata CID anchoring."**  
-> In standard EVM CI/CD practice, contract addresses such as `0x5FbDB...` are deterministic addresses derived from Hardhat Account #0 (`0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`). Searching them on public PolygonScan Amoy returns `0x` (empty bytecode) unless an on-chain deployment transaction is funded and broadcast. All contract logic, state transitions, stablecoin escrows, and idempotency guarantees execute with 100% pass rate in our deterministic EVM testbed, while live RFC-8785 Keccak-256 evidence hashing and IPFS Pinata CID anchoring operate in real time. For full details, see [docs/SMART_CONTRACT_DEFENSE.md](./SMART_CONTRACT_DEFENSE.md).
+> Contract addresses such as `0x5FbDB...` are deterministic local testbed addresses derived from Hardhat Account #0 (`0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`). Searching them on public PolygonScan Amoy returns `0x` (empty bytecode) unless an on-chain deployment transaction is funded and broadcast. Legacy automatic settlement paths fail closed in the application runtime (`settlement_eligible: false`).
 
 ---
 
