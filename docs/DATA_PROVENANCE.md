@@ -1,7 +1,5 @@
 # 🛰️ AEGIS-CLIMATE: Data Provenance, Sources & Scientific Discipline
 
-> **Conforms to:** [`AEGIS_PRD_2_Engineering_Blockchain.md`](../AEGIS_PRD_2_Engineering_Blockchain.md) — Sections 2, 4, 5, 10, and Requirements `E-013` through `E-060`.
-
 ---
 
 ## 1. Provenance Architecture Overview
