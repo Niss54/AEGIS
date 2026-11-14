@@ -1,7 +1,5 @@
 # 🛡️ AEGIS-CLIMATE: Security Architecture & Threat Model
 
-> **Conforms to:** [`AEGIS_PRD_2_Engineering_Blockchain.md`](../AEGIS_PRD_2_Engineering_Blockchain.md) — Section 14: Threat model and security mitigations (`E-145` → `E-156`)
-
 ---
 
 ## 1. System Asset Classification
