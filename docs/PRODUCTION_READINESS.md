@@ -1,12 +1,10 @@
 # 📋 AEGIS-CLIMATE: Production Readiness, Honest Boundaries & Acceptance Statement
 
-> **Conforms to:** [`AEGIS_PRD_2_Engineering_Blockchain.md`](../AEGIS_PRD_2_Engineering_Blockchain.md) — Section 16: Release acceptance and production boundary (`E-187` $\rightarrow$ `E-192`).
-
 ---
 
-## 1. Honest Production Boundary Statement (`E-187`)
+## 1. Honest Production Boundary Statement
 
-In accordance with PRD-2 requirement **E-187**, this section provides a factual, measured distinction between components that are **cryptographically verified and production-ready** versus areas operating as **functional prototypes or engineering simulations**:
+This document distinguishes verified cryptographic and deterministic software controls from components that operate as engineering models or simulations pending field calibration and live infrastructure:
 
 ```mermaid
 quadrantChart
@@ -33,7 +31,7 @@ quadrantChart
 
 1. **Deterministic Canonicalization Engine (`aegis-canonical-json-v1`):**
    * Preimage byte-for-byte determinism verified across operating systems and architectures.
-   * RFC 8785 strict key sorting, NFC Unicode normalization, and float precision discipline.
+   * Deterministic Python `sort_keys` serialization (`aegis-canonical-json-v1`, explicitly not full RFC 8785 JCS) with UTF-8 normalization.
    * Single-field tamper detection verified via automated test suite.
 
 2. **Genuine Ethereum Keccak-256 Digest Pipeline:**
@@ -41,7 +39,7 @@ quadrantChart
    * Verified by dedicated cross-algorithm unit tests (`test_keccak256_not_sha3_256`).
 
 3. **Solidity Smart Contract Suite & Hardhat Tests:**
-   * 29 / 29 passing unit tests covering access control, zero-digest rejection, replay defense, and event decoding.
+   * 40 / 40 passing unit tests covering access control, zero-digest rejection, replay defense, and event decoding.
    * Zero on-chain PII or sensitive spatial telemetry.
 
 4. **Weather Source Adapter with Independent Rolling Series:**
