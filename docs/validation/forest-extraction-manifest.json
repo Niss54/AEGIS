@@ -1,0 +1,26 @@
+[
+  {
+    "donor": "engine/pof_engine/catalog.py",
+    "aegis": "backend/app/forest_engine/catalog.py",
+    "donor_sha256": "359e3a84802fe3bb1441059132859de192d93558ff48ec8b58a11c115f3f5641",
+    "aegis_sha256": "71115ec4081c11d1d2acf05b2d56f014c9d2af553d662d1101e65d97b5eaf566"
+  },
+  {
+    "donor": "engine/pof_engine/raster.py",
+    "aegis": "backend/app/forest_engine/raster.py",
+    "donor_sha256": "a9a8f2307fe7ac0a166c97a918578606c6df9c2ff4f57e09ddd2688302a41e26",
+    "aegis_sha256": "b788d48b26d2401e56f185a0685e0d8e94b007f0a4d1f381f37b71bcb492f9ea"
+  },
+  {
+    "donor": "engine/pof_engine/verify.py",
+    "aegis": "backend/app/forest_engine/verify.py",
+    "donor_sha256": "02eade6e953de58530bda1c62f5743882593c59ab854e77a99741d6cdba38e1f",
+    "aegis_sha256": "ede3cfcd366793e7d4b59bd9d61f7ef9b62d3ba668f9ecda068c1fe0d63f5895"
+  },
+  {
+    "donor": "engine/pof_engine/__main__.py",
+    "aegis": "backend/app/forest_engine/__main__.py",
+    "donor_sha256": "e636a1c4ad08b16ff9fed3c166ab5520abff6f96ec86d38bcbaf27690e1245e7",
+    "aegis_sha256": "e609a938985e0d98127d63ed1a72bb9de64eeb4925bb97cd6a66b108e4007a60"
+  }
+]

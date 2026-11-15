@@ -1,0 +1,30 @@
+[
+  {
+    "donor": "model/scorer.py",
+    "aegis": "backend/app/evidence_bundle.py",
+    "donor_sha256": "851fd2b01fd277f890284f0042022dc22cfb31dfda62bb71ce61822052958d76",
+    "aegis_sha256": "0e108ac1dbdf52bece93132ee92c2d7db5462b12bae45c69554d272f67966b88",
+    "integration": "Percentile screening, versioned bundles, Ed25519 review domain signing, explicit uncalibrated gate"
+  },
+  {
+    "donor": "attestor/bundle.py",
+    "aegis": "backend/app/portable_evidence.py",
+    "donor_sha256": "d77a0408b2c31f43cef08f0ceb122572c30fb3b6d70affd1fef893c71bc40d8a",
+    "aegis_sha256": "a0daf69a7cba61fed522e707d557bc3713ab70cba0722c94d8c870d01b6e72ac",
+    "integration": "Portable evidence package format and AES-256-GCM authenticated encryption"
+  },
+  {
+    "donor": "attestor/verify.py",
+    "aegis": "scripts/verify-portable.mjs",
+    "donor_sha256": "4d048f05ecc193c9c6f35d7eaf94f7334f38fc9409f2115add76e6876dba29e9",
+    "aegis_sha256": "c4f90f31e5539ad9416bd16a8ee04c1d557b05d0cd3d382ad8df77d498878d14",
+    "integration": "Independent offline cross-language verifier checking digest, evidence hash, and Ed25519 trust policy"
+  },
+  {
+    "donor": "attestor/store.py",
+    "aegis": "backend/app/evidence_store.py",
+    "donor_sha256": "5a4f904272a27d7f21f9145894234f16d334d2b924a362ec01697153b771c1a2",
+    "aegis_sha256": "9a530b9f2c3b07b4afbff02820af20c90d0b1223ffb9bc1bb2f389b77a8c3f80",
+    "integration": "SQLite durable storage with immutable history snapshots and optimistic revision concurrency"
+  }
+]
