@@ -1,0 +1,19 @@
+{
+  "analysis_job": "6fb77038b4c54f72a564a5bafac5fdc5",
+  "replay_job": "bfa0fda12a5c42509d58abd1e3c50d0c",
+  "package_integrity": {
+    "report_hash": "0x376b89749227f1eefb7a2bac95b0bc08f03505ab791aa2c8bc3ed08d4e6e8d58",
+    "integrity_valid": true,
+    "images_verified": 12,
+    "scientifically_reproduced": false,
+    "source_authenticity_verified": false,
+    "settlement_verified": false
+  },
+  "replay": {
+    "reproduced": true,
+    "differences": [],
+    "source_report_hash": "0x376b89749227f1eefb7a2bac95b0bc08f03505ab791aa2c8bc3ed08d4e6e8d58",
+    "fresh_cache": true,
+    "cache_directory": "fresh-cache-npfp7yh3"
+  }
+}
