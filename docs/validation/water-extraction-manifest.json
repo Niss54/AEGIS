@@ -1,0 +1,23 @@
+[
+  {
+    "donor": "pumpproof/src/accounting.mjs",
+    "aegis": "backend/app/constrained_water_accounting.py",
+    "donor_sha256": "3ee124f09fc3eda9d250d62085839255bd86d45b018ac7ecc01623dc34fda044",
+    "aegis_sha256": "8a0d76ef15a8d5a18507d37a2d2b50c4d93048fa071c4dab044f6e4f9a04b8ad",
+    "integration": "Direct algorithmic port of integer litre/milli-unit conservation, hourly constraint checks, terminal balance, and gram floor arithmetic"
+  },
+  {
+    "donor": "pumpproof/src/rules.mjs",
+    "aegis": "tests/test_tomorrows_reserve_completion.py (fixture parity)",
+    "donor_sha256": "813e147856759c9b67fa1c3e668c437e20d54cdd08d667289a9ec9b78927a9d9",
+    "aegis_sha256": "432f1b42e4869b1475056d5e24ff259df53737a65b3727af367bb7df735e2b2d",
+    "integration": "All 50 rule-generated donor fixtures verified for exact conservation/refusal parity"
+  },
+  {
+    "donor": "pumpproof/src/envelope.mjs",
+    "aegis": "backend/app/verification_contract.py",
+    "donor_sha256": "576c29e5ebc5b91eccc8edfee44177fa5e7269691924678bdfb8909cea21e575",
+    "aegis_sha256": "a96c962d5640e97817d4176e1b0d00cc47b4b5bdde4e6b3f9b48801a2aa94a46",
+    "integration": "Adapted canonical evidence envelope, source_digest, and deterministic replay verification"
+  }
+]
