@@ -1,0 +1,18 @@
+{
+  "license_policy": "Clean-room Apache-2.0 Python implementation; zero AGPL-3.0 Eco-Planner source code copied",
+  "donor_reference": "../Eco-Planner (GNU AGPL-3.0, conceptual reference only)",
+  "aegis_modules": [
+    {
+      "file": "backend/app/intervention_planner.py",
+      "sha256": "6968922bdec23e631c0eadab10f8637679605d747c91c45a8b966ac72761f7ea"
+    },
+    {
+      "file": "backend/app/planning_intent.py",
+      "sha256": "f7b0a5db094e8b779958108ad8f1bc448a59b64e763f8524ad465097bd90fe7b"
+    },
+    {
+      "file": "backend/app/risk_planning.py",
+      "sha256": "ff69c076ded5246cd8861e4c941c83e9ef934e707141d367ab22c890c29a2fe3"
+    }
+  ]
+}

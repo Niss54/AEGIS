@@ -1,0 +1,30 @@
+[
+  {
+    "donor": "lib/ai/extract.ts",
+    "aegis": "backend/app/document_quantities.py",
+    "donor_sha256": "c21e476bb98c4148521f79fb54e3957c8f5302222c7af2ba1d973fd764df24e4",
+    "aegis_sha256": "2ac12618753d4d267953b3b24dfacf222ce62d3a4a5546a1d986c9d6ac70118c",
+    "integration": "Source-linked extraction contract, verbatim snippet/SHA-256 retention, mandatory human review gate (deterministic CSV scope)"
+  },
+  {
+    "donor": "lib/cbam/calculate.ts",
+    "aegis": "backend/app/calculation.py",
+    "donor_sha256": "69cacdc292c4f0d545f697060d9fe9e20f1c57dead10c801d8c34c8086149cca",
+    "aegis_sha256": "96e42516b3d6436610cfd735ac9025c71ef64c4e8076410e66806c93a78ecefe",
+    "integration": "Deterministic unit-aware calculation trace & AST formula evaluator"
+  },
+  {
+    "donor": "lib/crypto/disclosure.ts",
+    "aegis": "backend/app/traceable_accounting.py",
+    "donor_sha256": "38ebcc3134a7bdebba4ba0800d5716eecc60ae120e4edc47a866eac1192da5a4",
+    "aegis_sha256": "557aa0a962ab30d834f069b0256d7f7e2fb0f26567df81ad95be4b8df577b064",
+    "integration": "Salted field commitments, signed root attestations, and calculation DAG integrity"
+  },
+  {
+    "donor": "contracts/CbamPassportRegistry.sol",
+    "aegis": "backend/app/claim_registry.py",
+    "donor_sha256": "54128bce36a68393c8be8737c382fa051274a950c0c7408d904ee614de1888ad",
+    "aegis_sha256": "c49e61fe764f383358010a9af140f8ea9f5baf5cd434c30a7f2fc151d1a6b35b",
+    "integration": "Durable SQLite semantic claim registry with allowance caps, overlap/duplicate defense, and dependent revocation"
+  }
+]
