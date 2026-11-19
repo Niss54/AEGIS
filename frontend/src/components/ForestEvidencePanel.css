@@ -1,0 +1,63 @@
+.forest-panel { max-width: 1360px; margin: 0 auto; color: var(--color-text-primary); }
+.forest-panel h1 { font-size: clamp(1.5rem, 2.5vw, 2.1rem); letter-spacing: -.03em; line-height: 1.2; margin: 8px 0; }
+.forest-panel h2 { font-size: 1.1rem; margin-bottom: 8px; }
+.forest-panel h3 { font-size: .95rem; margin: 14px 0 6px; }
+.forest-panel p, .forest-panel li { color: var(--color-text-secondary); font-size: .88rem; }
+.forest-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.forest-eyebrow { display: flex; gap: 8px; align-items: center; color: #6ee7b7 !important; font-size: .7rem !important; letter-spacing: .12em; }
+.forest-notice { margin: 20px 0; padding: 12px 16px; border-left: 3px solid #38bdf8; background: rgba(56,189,248,.05); }
+.forest-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }
+.forest-card { border: 1px solid var(--color-card-border); background: var(--color-bg-surface); border-radius: 14px; padding: 22px; margin-bottom: 18px; min-width: 0; }
+.forest-card label:not(.forest-upload-label) { display: block; font-size: .8rem; margin: 16px 0 8px; }
+.forest-card textarea { width: 100%; min-height: 300px; resize: vertical; border: 1px solid var(--color-card-border-hover); background: var(--color-bg-deep); border-radius: 8px; color: var(--color-text-primary); padding: 14px; font: .78rem/1.5 var(--font-mono); }
+.forest-panel button, .forest-panel a.forest-primary, .forest-upload-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 7px; font: 600 .8rem var(--font-sans); text-decoration: none; cursor: pointer; }
+.forest-primary { border: 1px solid #34d399; color: #052e23; background: #6ee7b7; }
+.forest-secondary { border: 1px solid var(--color-card-border-hover); color: var(--color-text-primary); background: var(--color-bg-elevated); }
+.forest-panel button:disabled { opacity: .5; cursor: not-allowed; }
+.forest-panel :focus-visible { outline: 2px solid #38bdf8; outline-offset: 4px; }
+.forest-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 10px; }
+.forest-small { font-size: .75rem !important; overflow-wrap: anywhere; margin-top: 8px; }
+.forest-steps { padding-left: 21px; margin: 15px 0 20px; }
+.forest-steps li { margin-bottom: 10px; }
+.forest-run-status { padding: 14px; margin: 12px 0; background: var(--color-bg-deep); border-radius: 8px; overflow-wrap: anywhere; }
+.forest-run-status strong { display: block; font-size: .85rem; margin: 5px 0; }
+.forest-upload { border-top: 1px solid var(--color-card-border); margin-top: 22px; padding-top: 4px; }
+.forest-upload-label { margin: 12px 0; }
+.forest-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.forest-upload input:focus-visible + label { outline: 2px solid #38bdf8; outline-offset: 3px; }
+.forest-error, .forest-message { border: 1px solid #a16207; background: #42200655; padding: 14px; border-radius: 8px; margin-bottom: 18px; overflow-wrap: anywhere; }
+.forest-error { border-color: #b45353; background: #450a0a55; }
+.forest-badge { border-radius: 20px; padding: 7px 12px; font-size: .72rem; border: 1px solid var(--color-card-border-hover); white-space: nowrap; }
+.forest-badge.good { color: #6ee7b7; border-color: #065f46; background: #064e3b44; }
+.forest-badge.bad { color: #fda4af; border-color: #9f1239; background: #88133733; }
+.forest-good { color: #6ee7b7 !important; }
+.forest-bad { color: #fda4af !important; }
+.forest-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
+.forest-metrics > div { background: var(--color-bg-deep); padding: 14px; border-radius: 8px; }
+.forest-metrics span { display: block; color: var(--color-text-muted); font-size: .73rem; }
+.forest-metrics strong { display: block; font: 600 1.4rem var(--font-mono); margin-top: 6px; }
+.forest-table-wrap { overflow-x: auto; }
+.forest-panel table { width: 100%; border-collapse: collapse; font-size: .8rem; text-align: left; }
+.forest-panel caption { text-align: left; font-weight: 600; margin-bottom: 10px; }
+.forest-panel th, .forest-panel td { border-bottom: 1px solid var(--color-card-border); padding: 11px 9px; vertical-align: top; }
+.forest-panel tbody th { font-weight: 400; min-width: 220px; }
+.forest-panel thead th { color: var(--color-text-muted); font-size: .72rem; }
+.forest-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+.forest-images img { display: block; width: 100%; border-radius: 8px; background: #0d0f12; }
+.forest-images figcaption { font-size: .8rem; margin-top: 7px; }
+.forest-panel details { border-top: 1px solid var(--color-card-border); padding-top: 14px; }
+.forest-panel summary { cursor: pointer; font-size: .88rem; }
+.forest-panel details ul, .forest-run-status ul { padding-left: 20px; }
+.forest-scenes { overflow-wrap: anywhere; }
+.forest-scenes code { font-size: .72rem; }
+@media (max-width: 850px) { .forest-grid { grid-template-columns: 1fr; } .forest-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .forest-card { padding: 15px; } .forest-images { grid-template-columns: 1fr; } .forest-badge { white-space: normal; } }
+
+/* Review controls inherit the dashboard palette and keep small rationales compact. */
+.evidence-workspace button { padding: 9px 14px; margin: 5px 6px 5px 0; border: 1px solid var(--color-card-border-hover, #475569); border-radius: 7px; background: var(--color-bg-elevated, #182338); color: var(--color-text-primary, #f1f5f9); cursor: pointer; }
+.evidence-workspace button[aria-pressed="true"] { border-color: #34d399; background: #064e3b; }
+.evidence-workspace input:not([type="checkbox"]), .evidence-workspace textarea { padding: 9px; margin: 6px 0; border: 1px solid #475569; border-radius: 6px; background: #111b2c; color: #f1f5f9; max-width: 100%; box-sizing: border-box; }
+.evidence-workspace label { display: block; margin: 9px 0; }
+.evidence-workspace label textarea { min-height: 90px; height: 90px; }
+.evidence-workspace pre, .evidence-workspace code { overflow-wrap: anywhere; }
+.evidence-workspace fieldset { border: 1px solid #475569; border-radius: 6px; }
