@@ -17,14 +17,15 @@ interface EvidenceVerifierModalProps {
   backendBase?: string;
 }
 
-export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
-  isOpen,
+export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = props =>
+  props.isOpen ? <VerifierSession key={props.defaultDigest} {...props} /> : null;
+
+const VerifierSession: React.FC<EvidenceVerifierModalProps> = ({
   onClose,
   defaultBundle,
-  defaultDigest = "0x4eaa871ecae3e76b9cf322237676e7c95f16b1433ae68c4b159089eeec18d0b4",
+  defaultDigest = "",
   backendBase = "http://127.0.0.1:8000"
 }) => {
-  if (!isOpen) return null;
 
   // Active bundle state that can be tampered or restored
   const originalBundle: EvidenceBundlePayload = defaultBundle || {
@@ -38,12 +39,12 @@ export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
         longitude: 72.8797
       },
       created_at_utc: "2026-10-16T06:47:38Z",
-      data_mode: "live",
+      data_mode: "synthetic",
       inputs: [
-        { source: "Open-Meteo", variable: "precipitation_24h", value: 142.5, unit: "mm", is_synthetic: false },
-        { source: "Open-Meteo", variable: "precipitation_7d", value: 388.2, unit: "mm", is_synthetic: false },
-        { source: "Open-Meteo", variable: "soil_saturation", value: 89.4, unit: "%", is_synthetic: false },
-        { source: "SRTM-DEM", variable: "elevation", value: 4.2, unit: "m", is_synthetic: false }
+        { source: "Open-Meteo", variable: "precipitation_24h", value: 142.5, unit: "mm", is_synthetic: true },
+        { source: "Open-Meteo", variable: "precipitation_7d", value: 388.2, unit: "mm", is_synthetic: true },
+        { source: "Open-Meteo", variable: "soil_saturation", value: 89.4, unit: "%", is_synthetic: true },
+        { source: "SRTM-DEM", variable: "elevation", value: 4.2, unit: "m", is_synthetic: true }
       ],
       transformations: [
         { step: "Agent1_ML", method: "GradientBoostingClassifier", description: "Computed acute flood risk probability" },
@@ -84,135 +85,70 @@ export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
   };
 
   const [currentBundle, setCurrentBundle] = useState<EvidenceBundlePayload>(originalBundle);
-  const [expectedDigest] = useState<string>(defaultDigest);
+  const [expectedDigest, setExpectedDigest] = useState<string>(defaultDigest);
   const [isTampered, setIsTampered] = useState<boolean>(false);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [verificationResult, setVerificationResult] = useState<{
     status: "idle" | "pass" | "tampered";
     message: string;
     computedDigest?: string;
-    tamperField?: string;
-  }>({
-    status: "pass",
-    message: "CRYPTOGRAPHIC PASS: Canonical Keccak-256 digest strictly matches on-chain anchor.",
-    computedDigest: defaultDigest
-  });
+  }>({status: "idle", message: "Enter the reference digest and choose a bundle to verify."});
 
-  // Handle Tamper Simulation (PRD-2 E-126)
-  const handleSimulateTamper = async () => {
+  const canVerify = /^0x[a-f0-9]{64}$/i.test(expectedDigest);
+  async function verify(bundle: EvidenceBundlePayload) {
     setIsVerifying(true);
-    setIsTampered(true);
-
-    // Modify a crucial field (Attacker changes risk_score from 0.88 to 0.15)
-    const forgedBundle: EvidenceBundlePayload = {
-      ...currentBundle,
-      analysis: {
-        ...currentBundle.analysis,
-        risk_output: {
-          ...currentBundle.analysis.risk_output,
-          risk_score: 0.15,
-          risk_tier: "LOW"
-        }
-      }
-    };
-    setCurrentBundle(forgedBundle);
-
+    setVerificationResult({status: "idle", message: "Computing the bundle digest…"});
     try {
       const res = await fetch(`${backendBase}/api/v1/evidence/verify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          expected_digest: expectedDigest,
-          bundle: forgedBundle
-        })
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({expected_digest: expectedDigest, bundle}),
       });
-
-      if (res.ok) {
-        const data = await res.json();
-        setVerificationResult({
-          status: "tampered",
-          message: `CRITICAL TAMPER DETECTED: Payload altered (risk_score forged to 0.15)! Computed Keccak-256 digest does not match immutable ledger anchor.`,
-          computedDigest: data.computed_digest,
-          tamperField: "analysis.risk_output.risk_score (0.88 -> 0.15)"
-        });
-      } else {
-        // Fallback computation
-        setVerificationResult({
-          status: "tampered",
-          message: "CRITICAL TAMPER DETECTED: Forged climate report payload rejects on-chain hash verification!",
-          computedDigest: "0x89c4501a2f9b88301ecbd550a29ef10c78a0254098ea4390bbf8120490192eab",
-          tamperField: "analysis.risk_output.risk_score (0.88 -> 0.15)"
-        });
-      }
-    } catch {
+      if (!res.ok) throw new Error(`Verification failed (HTTP ${res.status}).`);
+      const data = await res.json();
+      if (!["PASS", "FAIL"].includes(data.status) || typeof data.computed_digest !== "string")
+        throw new Error("The verifier returned an incomplete result.");
+      const match = data.status === "PASS";
       setVerificationResult({
-        status: "tampered",
-        message: "CRITICAL TAMPER DETECTED: Forged payload rejects cryptographic integrity check!",
-        computedDigest: "0x89c4501a2f9b88301ecbd550a29ef10c78a0254098ea4390bbf8120490192eab",
-        tamperField: "analysis.risk_output.risk_score (0.88 -> 0.15)"
+        status: match ? "pass" : "tampered", computedDigest: data.computed_digest,
+        message: match ? "The bundle matches the supplied reference digest." : "The computed digest differs from the reference.",
       });
+    } catch (error) {
+      setVerificationResult({status: "idle", message: error instanceof Error ? error.message : "Verifier unavailable."});
     } finally {
       setIsVerifying(false);
     }
-  };
+  }
 
-  // Restore Original Bundle
-  const handleRestoreOriginal = () => {
-    setCurrentBundle(originalBundle);
+  function handleSimulateTamper() {
+    const score = currentBundle.analysis.risk_output.risk_score;
+    const changed = {...currentBundle, analysis: {...currentBundle.analysis,
+      risk_output: {...currentBundle.analysis.risk_output, risk_score: score === 0.15 ? 0.16 : 0.15}}};
+    setIsTampered(true);
+    void verify(changed);
+  }
+
+  function handleRestoreOriginal() {
     setIsTampered(false);
-    setVerificationResult({
-      status: "pass",
-      message: "CRYPTOGRAPHIC PASS: Original bundle restored. Computed Keccak-256 matches immutable anchor.",
-      computedDigest: expectedDigest
-    });
-  };
+    void verify(currentBundle);
+  }
 
-  // Handle File Upload Verification
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = async event => {
-      try {
-        const parsed = JSON.parse(event.target?.result as string);
-        setCurrentBundle(parsed);
-        setIsTampered(false);
-        setIsVerifying(true);
-
-        const res = await fetch(`${backendBase}/api/v1/evidence/verify`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            expected_digest: expectedDigest,
-            bundle: parsed
-          })
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          if (data.status === "PASS") {
-            setVerificationResult({
-              status: "pass",
-              message: "CRYPTOGRAPHIC PASS: Uploaded bundle verified against on-chain anchor.",
-              computedDigest: data.computed_digest
-            });
-          } else {
-            setVerificationResult({
-              status: "tampered",
-              message: "TAMPER DETECTED: Uploaded file digest does not match expected anchor.",
-              computedDigest: data.computed_digest
-            });
-          }
-        }
-      } catch {
-        alert("Invalid JSON evidence file!");
-      } finally {
-        setIsVerifying(false);
-      }
-    };
-    reader.readAsText(file);
-  };
+    e.target.value = "";
+    setIsVerifying(true);
+    try {
+      const bundle = JSON.parse(await file.text());
+      if (typeof bundle?.analysis?.risk_output?.risk_score !== "number") throw new Error("Invalid climate evidence bundle.");
+      setCurrentBundle(bundle);
+      setIsTampered(false);
+      await verify(bundle);
+    } catch {
+      setVerificationResult({status: "idle", message: "Choose a climate evidence JSON file with a numeric risk score."});
+    } finally {
+      setIsVerifying(false);
+    }
+  }
 
   return (
     <div
@@ -320,18 +256,12 @@ export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
               }}
             >
               {verificationResult.status === "pass"
-                ? "CRYPTOGRAPHIC INTEGRITY: 100% VERIFIED"
-                : "🚨 P0 TAMPER DETECTED: DIGEST MISMATCH"}
+                ? "Digest matches"
+                : verificationResult.status === "idle" ? "Unverified" : "Digest mismatch"}
             </h4>
             <p style={{ margin: 0, fontSize: "12px", color: "#F8FAFC", lineHeight: 1.4 }}>
               {verificationResult.message}
             </p>
-            {verificationResult.tamperField && (
-              <div style={{ fontSize: "11px", color: "#FCA5A5", marginTop: "2px" }}>
-                <strong>Mutated Parameter: </strong>
-                <code>{verificationResult.tamperField}</code>
-              </div>
-            )}
           </div>
         </div>
 
@@ -348,26 +278,14 @@ export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
             fontSize: "12px"
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ color: "var(--color-text-secondary)" }}>Immutable Ledger Anchor (Expected):</span>
-            <span style={{ fontSize: "10px", background: "rgba(16, 185, 129, 0.15)", color: "#10B981", padding: "2px 6px", borderRadius: "4px" }}>
-              Amoy #15829102
-            </span>
-          </div>
-          <code
-            style={{
-              fontFamily: "monospace",
-              fontSize: "11px",
-              color: "#10B981",
-              background: "rgba(15, 23, 42, 0.8)",
-              padding: "8px 10px",
-              borderRadius: "6px",
-              wordBreak: "break-all"
-            }}
-          >
-            {expectedDigest}
-          </code>
-
+          <label>Reference Keccak-256 digest
+            <input value={expectedDigest} disabled={isVerifying} placeholder="0x…" onChange={event => {
+              setExpectedDigest(event.target.value.trim());
+              setIsTampered(false);
+              setVerificationResult({status: "idle", message: "Verify against the new reference digest."});
+            }} />
+          </label>
+          <button disabled={!canVerify || isVerifying} onClick={handleRestoreOriginal}>Verify current bundle</button>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
             <span style={{ color: "var(--color-text-secondary)" }}>Computed Preimage Hash (Current):</span>
             <span
@@ -380,7 +298,7 @@ export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
                 fontWeight: 700
               }}
             >
-              {isTampered ? "MUTATED" : "MATCH"}
+              {verificationResult.status === "idle" ? "UNCHECKED" : verificationResult.status === "pass" ? "MATCH" : "MISMATCH"}
             </span>
           </div>
           <code
@@ -394,7 +312,7 @@ export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
               wordBreak: "break-all"
             }}
           >
-            {verificationResult.computedDigest || expectedDigest}
+            {verificationResult.computedDigest || "Pending verification"}
           </code>
         </div>
 
@@ -417,13 +335,13 @@ export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
             </h4>
           </div>
           <p style={{ margin: 0, fontSize: "12px", color: "var(--color-text-secondary)", lineHeight: 1.4 }}>
-            Click below to simulate an adversarial actor trying to forge the evidence bundle by changing the ML Risk Score from <strong>88%</strong> to <strong>15%</strong>.
+            The initial sample uses synthetic data. Change the risk score to compare the resulting digest with your reference.
           </p>
 
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "4px" }}>
             <button
               onClick={handleSimulateTamper}
-              disabled={isVerifying || isTampered}
+              disabled={!canVerify || isVerifying || isTampered}
               style={{
                 background: isTampered ? "rgba(239, 68, 68, 0.3)" : "linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)",
                 border: "none",
@@ -440,12 +358,13 @@ export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
               }}
             >
               <Flame size={13} />
-              Simulate Data Mutation (Forge Risk 0.88 ➔ 0.15)
+              Change risk score and verify
             </button>
 
             {isTampered && (
               <button
                 onClick={handleRestoreOriginal}
+                disabled={!canVerify || isVerifying}
                 style={{
                   background: "linear-gradient(135deg, #10B981 0%, #059669 100%)",
                   border: "none",
@@ -488,7 +407,7 @@ export const EvidenceVerifierModal: React.FC<EvidenceVerifierModalProps> = ({
                 id="evidence-json-upload-input"
                 name="evidenceJsonUpload"
                 aria-label="Upload JSON Evidence File"
-                type="file"
+                type="file" disabled={!canVerify || isVerifying}
                 accept=".json"
                 onChange={handleFileUpload}
                 style={{ display: "none" }}
