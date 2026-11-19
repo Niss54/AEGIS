@@ -1,0 +1,15 @@
+import ts from 'typescript';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const source=fs.readFileSync(new URL('../src/evidenceDraft.ts',import.meta.url),'utf8');
+const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
+const {mergeEvidenceDraft:merge}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const planned={risk_event_id:'risk-1',spatial_input:{site_id:'tank',budget_usd:50000}};
+const combined=merge(planned,{asset_id:'tank',water_report:{scope:{asset_id:'tank'}}});
+assert.equal(combined.risk_event_id,'risk-1');assert.equal(combined.spatial_input.budget_usd,50000);
+assert.throws(()=>merge(combined,{asset_id:'other',water_report:{}}),/differs/);
+assert.throws(()=>merge(planned,{asset_id:'other',water_report:{}}),/Planning site/);
+const forest=merge(combined,{asset_id:'tank',forest_job_id:'forest',forest_replay_job_id:'replay'});
+assert.equal(forest.water_report,undefined);assert.equal(forest.risk_event_id,'risk-1');
+assert.equal(merge(forest,{asset_id:'tank',water_report:{}}).forest_replay_job_id,undefined);
+console.log('Evidence draft journey checks passed');

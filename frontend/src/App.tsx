@@ -1,3 +1,6 @@
+import { McpResponse, type McpReply } from "./components/McpResponse";
+import pumpSchedules from "./examples/pump-schedules.json";
+import { EvidenceWorkspace } from "./components/EvidenceWorkspace";
 import { useState, useEffect, useRef } from "react";
 import L from "leaflet";
 import {
@@ -41,6 +44,8 @@ import { MeshTopologyRadar } from "./components/MeshTopologyRadar";
 import { EvacuationFleetCockpit } from "./components/EvacuationFleetCockpit";
 import { HumanitarianCarbonCockpit } from "./components/HumanitarianCarbonCockpit";
 import { MultiHazardEcologicalCockpit } from "./components/MultiHazardEcologicalCockpit";
+import { WaterAccountingPanel } from "./components/WaterAccountingPanel";
+import { ForestEvidencePanel } from "./components/ForestEvidencePanel";
 
 const getBackendBase = (): string => {
   if (typeof window !== "undefined") {
@@ -50,8 +55,10 @@ const getBackendBase = (): string => {
     } else if (custom && custom.trim()) {
       return custom.trim().replace(/\/$/, "");
     }
+    const configuredBackend = (import.meta as any).env?.VITE_BACKEND_URL;
+    if (configuredBackend && configuredBackend.trim()) return configuredBackend.trim().replace(/\/$/, "");
     const host = window.location.hostname;
-    if (host === "127.0.0.1" || host === "localhost") {
+    if (import.meta.env.DEV && (host === "127.0.0.1" || host === "localhost")) {
       return `http://${host}:8000`;
     }
     // On Vercel edge deployments, return "" (relative root) so requests route through
@@ -75,20 +82,8 @@ const getBackendBase = (): string => {
 };
 
 const getWebSocketUrl = (): string => {
-  if (typeof window !== "undefined") {
-    const custom = localStorage.getItem("AEGIS_CUSTOM_API_URL");
-    if (custom && custom.trim() && !custom.includes("0edc4")) {
-      const clean = custom.trim().replace(/\/$/, "");
-      return clean.startsWith("https://")
-        ? clean.replace("https://", "wss://") + "/ws/events"
-        : clean.replace("http://", "ws://") + "/ws/events";
-    }
-    const host = window.location.hostname;
-    if (host === "127.0.0.1" || host === "localhost") {
-      return `ws://${host}:8000/ws/events`;
-    }
-  }
-  return "wss://web-production-91f72.up.railway.app/ws/events";
+  const base = getBackendBase() || window.location.origin;
+  return base.replace(/^http/, 'ws') + '/ws/events';
 };
 
 const getPublicBackendUrl = (): string => {
@@ -418,274 +413,6 @@ const DEFAULT_HOTSPOTS: Hotspot[] = [
   }
 ];
 
-function generateFallbackGeoJson(lat: number, lon: number, depth_cm: number) {
-  const outerCoords = [];
-  const ptsOuter = 24;
-  const radiusOuter = 0.022;
-  for (let i = 0; i <= ptsOuter; i++) {
-    const ang = (i / ptsOuter) * 2 * Math.PI;
-    const rJitter = radiusOuter * (1.0 + 0.22 * Math.sin(4 * ang) + 0.10 * Math.cos(6 * ang));
-    outerCoords.push([
-      Number((lon + rJitter * 1.12 * Math.cos(ang)).toFixed(5)),
-      Number((lat + rJitter * Math.sin(ang)).toFixed(5))
-    ]);
-  }
-
-  const innerCoords = [];
-  const ptsInner = 18;
-  const radiusInner = 0.012;
-  for (let i = 0; i <= ptsInner; i++) {
-    const ang = (i / ptsInner) * 2 * Math.PI;
-    const rJitter = radiusInner * (1.0 + 0.15 * Math.sin(3 * ang) + 0.08 * Math.cos(5 * ang));
-    innerCoords.push([
-      Number((lon + rJitter * 1.15 * Math.cos(ang)).toFixed(5)),
-      Number((lat + rJitter * Math.sin(ang)).toFixed(5))
-    ]);
-  }
-
-  return {
-    type: "FeatureCollection",
-    features: [
-      {
-        type: "Feature",
-        properties: {
-          layer: "inundation_moderate",
-          label: "Secondary Inundation Perimeter",
-          water_depth_cm: Math.round(depth_cm * 0.55),
-          fill_color: "#F4A261"
-        },
-        geometry: { type: "Polygon", coordinates: [outerCoords] }
-      },
-      {
-        type: "Feature",
-        properties: {
-          layer: "inundation_core",
-          label: "High-Velocity Inundation Basin",
-          water_depth_cm: depth_cm,
-          fill_color: "#D62828"
-        },
-        geometry: { type: "Polygon", coordinates: [innerCoords] }
-      },
-      {
-        type: "Feature",
-        properties: {
-          layer: "drainage_conduit",
-          name: "Primary Drainage Trunk Canal"
-        },
-        geometry: {
-          type: "LineString",
-          coordinates: [
-            [Number((lon - 0.015).toFixed(5)), Number((lat + 0.012).toFixed(5))],
-            [Number((lon - 0.005).toFixed(5)), Number((lat + 0.003).toFixed(5))],
-            [Number(lon.toFixed(5)), Number(lat.toFixed(5))],
-            [Number((lon + 0.011).toFixed(5)), Number((lat - 0.008).toFixed(5))]
-          ]
-        }
-      },
-      {
-        type: "Feature",
-        properties: {
-          name: "Regional Traction & Power Substation 220kV",
-          asset_category: "POWER_GRID",
-          projected_depth_cm: depth_cm,
-          vulnerability: "SEVERE"
-        },
-        geometry: { type: "Point", coordinates: [Number((lon + 0.004).toFixed(5)), Number((lat + 0.003).toFixed(5))] }
-      },
-      {
-        type: "Feature",
-        properties: {
-          name: "Metro Interchange & Passenger Terminal",
-          asset_category: "TRANSIT_HUB",
-          projected_depth_cm: Math.round(depth_cm * 0.7),
-          vulnerability: "HIGH"
-        },
-        geometry: { type: "Point", coordinates: [Number((lon - 0.005).toFixed(5)), Number((lat - 0.004).toFixed(5))] }
-      }
-    ]
-  };
-}
-
-function buildFallbackAnalysis(lat: number, lon: number, locName: string, rain: number, sat: number): AnalysisResult {
-  const isHighRisk = rain > 60 || sat > 80;
-  const riskScore = Math.min(0.96, Math.max(0.25, (rain / 150) * 0.55 + (sat / 100) * 0.45));
-  const riskTier = riskScore > 0.75 ? "CRITICAL" : riskScore > 0.5 ? "HIGH" : riskScore > 0.35 ? "MEDIUM" : "LOW";
-  const depth = Math.round(30 + riskScore * 70);
-  const varInr = Math.round(riskScore * 12500000000);
-  const varUsd = Math.round(varInr / 83);
-
-  return {
-    event_id: `AEGIS-${Date.now().toString(36).toUpperCase()}`,
-    location_name: locName,
-    lat,
-    lon,
-    agent1: {
-      status: "COMPLETE",
-      risk_score: Number(riskScore.toFixed(2)),
-      risk_tier: riskTier,
-      dominant_factor: rain > 50 ? "precipitation_24h_mm (Cloudburst anomaly)" : "soil_saturation_pct (Drainage saturation)",
-      metrics: {
-        precipitation_24h_mm: 75 + rain,
-        precipitation_7d_mm: 180 + rain * 1.5,
-        soil_saturation_pct: sat,
-        relative_humidity_pct: 92,
-        elevation_m: 9.5,
-        temperature_c: 28.5
-      },
-      triggered_chronic: isHighRisk,
-      execution_time_ms: 19.4
-    },
-    agent2: {
-      status: "COMPLETED",
-      exposure_tier: riskScore > 0.7 ? "INFRASTRUCTURE_FAILURE" : "SUPERFICIAL_WATERLOGGING",
-      waterlogging_depth_cm: depth,
-      buildings_at_risk: Math.round(180 + riskScore * 350),
-      drainage_overflow_pct: Number((depth * 0.95).toFixed(1)),
-      damage_estimate_inr: Math.round(riskScore * 850000000),
-      damage_estimate_usd: Math.round(riskScore * 10200000),
-      horizon_curves: {
-        "10yr": Number((riskScore * 0.35).toFixed(2)),
-        "20yr": Number((riskScore * 0.62).toFixed(2)),
-        "30yr": Number((riskScore * 0.88).toFixed(2))
-      },
-      execution_time_ms: 42.1
-    },
-    agent3: {
-      status: "COMPLETE",
-      var_estimate_usd: varUsd,
-      var_estimate_inr: varInr,
-      stranded_asset_risk: riskTier,
-      applicable_regulations: [
-        "SEBI BRSR Principle 6 (Mandatory Climate Risk Disclosure)",
-        "Ministry of Finance Environmental Cess & Carbon Transition Surcharge Act 2026",
-        "NDMA Urban Flood Mitigation Protocol & Standard Operating Procedures"
-      ],
-      compliance_gap_pct: Number((riskScore * 48).toFixed(1)),
-      recommended_actions: [
-        "Enforce physical asset flood-barrier hardening up to +120cm datum level.",
-        "Trigger parametric catastrophe insurance hedge under IRDAI guidelines.",
-        "Provision contingency capital reserve for BRSR Principle 6 audit compliance."
-      ],
-      bilingual_alert_hindi: `⚠️ [टेरा-सेंटिनल वैश्विक चेतावनी | स्तर: ${riskTier}] ${locName} में ${sat}% संतृप्ति और तीव्र मौसमी दबाव के कारण जलभराव का जोखिम है। अनुमानित वित्तीय जोखिम $${(varUsd / 1000000).toFixed(1)}M USD (₹${(varInr / 10000000).toFixed(0)} करोड़) है। आपातकालीन जल निकासी और सुरक्षा प्रोटोकॉल तत्काल लागू करें।`,
-      bilingual_alert_english: `⚠️ [AEGIS GLOBAL HAZARD ADVISORY | TIER: ${riskTier}] ${locName} facing critical inundation threat (> ${depth}cm surge) under ${sat}% soil saturation index. Total Enterprise Value at Risk: $${(varUsd / 1000000).toFixed(1)}M USD (₹${(varInr / 10000000).toFixed(0)} Cr). Immediate civil protection protocols and parametric liquidity safeguards activated.`,
-      regional_language: (locName.toLowerCase().includes("bangladesh") || locName.toLowerCase().includes("sylhet"))
-        ? "Bengali"
-        : (locName.toLowerCase().includes("mumbai") || locName.toLowerCase().includes("maharashtra"))
-        ? "Marathi"
-        : (locName.toLowerCase().includes("pakistan") || locName.toLowerCase().includes("sindh"))
-        ? "Urdu"
-        : (locName.toLowerCase().includes("chennai") || locName.toLowerCase().includes("tamil"))
-        ? "Tamil"
-        : (locName.toLowerCase().includes("bengaluru") || locName.toLowerCase().includes("karnataka"))
-        ? "Kannada"
-        : (locName.toLowerCase().includes("assam"))
-        ? "Assamese"
-        : (locName.toLowerCase().includes("gujarat") || locName.toLowerCase().includes("mundra"))
-        ? "Gujarati"
-        : (locName.toLowerCase().includes("japan") || locName.toLowerCase().includes("tokyo"))
-        ? "Japanese"
-        : (locName.toLowerCase().includes("indonesia") || locName.toLowerCase().includes("jakarta"))
-        ? "Indonesian"
-        : (locName.toLowerCase().includes("rotterdam") || locName.toLowerCase().includes("netherlands"))
-        ? "Dutch"
-        : "Hindi",
-      regional_language_native: (locName.toLowerCase().includes("bangladesh") || locName.toLowerCase().includes("sylhet"))
-        ? "বাংলা"
-        : (locName.toLowerCase().includes("mumbai") || locName.toLowerCase().includes("maharashtra"))
-        ? "मराठी"
-        : (locName.toLowerCase().includes("pakistan") || locName.toLowerCase().includes("sindh"))
-        ? "اردو"
-        : (locName.toLowerCase().includes("chennai") || locName.toLowerCase().includes("tamil"))
-        ? "தமிழ்"
-        : (locName.toLowerCase().includes("bengaluru") || locName.toLowerCase().includes("karnataka"))
-        ? "ಕನ್ನಡ"
-        : (locName.toLowerCase().includes("assam"))
-        ? "অসমীয়া"
-        : (locName.toLowerCase().includes("gujarat") || locName.toLowerCase().includes("mundra"))
-        ? "ગુજરાતી"
-        : (locName.toLowerCase().includes("japan") || locName.toLowerCase().includes("tokyo"))
-        ? "日本語"
-        : (locName.toLowerCase().includes("indonesia") || locName.toLowerCase().includes("jakarta"))
-        ? "Bahasa Indonesia"
-        : (locName.toLowerCase().includes("rotterdam") || locName.toLowerCase().includes("netherlands"))
-        ? "Nederlands"
-        : "हिन्दी",
-      regional_lang_code: (locName.toLowerCase().includes("bangladesh") || locName.toLowerCase().includes("sylhet"))
-        ? "bn-BD"
-        : (locName.toLowerCase().includes("mumbai") || locName.toLowerCase().includes("maharashtra"))
-        ? "mr-IN"
-        : (locName.toLowerCase().includes("pakistan") || locName.toLowerCase().includes("sindh"))
-        ? "ur-PK"
-        : (locName.toLowerCase().includes("chennai") || locName.toLowerCase().includes("tamil"))
-        ? "ta-IN"
-        : (locName.toLowerCase().includes("bengaluru") || locName.toLowerCase().includes("karnataka"))
-        ? "kn-IN"
-        : (locName.toLowerCase().includes("assam"))
-        ? "as-IN"
-        : (locName.toLowerCase().includes("gujarat") || locName.toLowerCase().includes("mundra"))
-        ? "gu-IN"
-        : (locName.toLowerCase().includes("japan") || locName.toLowerCase().includes("tokyo"))
-        ? "ja-JP"
-        : (locName.toLowerCase().includes("indonesia") || locName.toLowerCase().includes("jakarta"))
-        ? "id-ID"
-        : (locName.toLowerCase().includes("rotterdam") || locName.toLowerCase().includes("netherlands"))
-        ? "nl-NL"
-        : "hi-IN",
-      regional_alert_text: (locName.toLowerCase().includes("bangladesh") || locName.toLowerCase().includes("sylhet"))
-        ? `⚠️ [জরুরি সতর্কতা | স্তর: ${riskTier}] ${locName}-এ মারাত্মক জলাবদ্ধতার (${depth} সেমি) পূর্বাভাস। আনুমানিক আর্থিক ক্ষতি $${(varUsd / 1000000).toFixed(1)}M USD (₹${(varInr / 10000000).toFixed(0)} কোটি)। দুর্যোগ মোকাবিলা দল অবিলম্বে নিষ্কাশন পাম্প ও প্রতিরক্ষামূলক ব্যবস্থা চালু করুন।`
-        : (locName.toLowerCase().includes("mumbai") || locName.toLowerCase().includes("maharashtra"))
-        ? `⚠️ [आपत्कालीन इशारा | स्तर: ${riskTier}] ${locName} मध्ये तीव्र पूरस्थिती (${depth} सेमी) निर्माण होण्याची शक्यता आहे. अंदाजित आर्थिक नुकसान $${(varUsd / 1000000).toFixed(1)}M USD (₹${(varInr / 10000000).toFixed(0)} कोटी)। आपत्ती व्यवस्थापन पथकांनी त्वरित जलउपसा पंप कार्यान्वित करावेत.`
-        : (locName.toLowerCase().includes("pakistan") || locName.toLowerCase().includes("sindh"))
-        ? `⚠️ [ہنگامی الرٹ | درجہ: ${riskTier}] ${locName} میں شدید سیلاب اور پانی جمع ہونے (${depth} سینٹی میٹر) کا شدید خدشہ ہے۔ متوقع مالیاتی نقصان $${(varUsd / 1000000).toFixed(1)}M USD (₹${(varInr / 10000000).toFixed(0)} کروڑ)۔ حفاظتی اقدامات فوری طور پر نافذ کیے جائیں۔`
-        : (locName.toLowerCase().includes("chennai") || locName.toLowerCase().includes("tamil"))
-        ? `⚠️ [அவசர எச்சரிக்கை | நிலை: ${riskTier}] ${locName} பகுதியில் தீவிர வெள்ளப்பெருக்கு (${depth} செ.மீ) அபாயம். மதிப்பிடப்பட்ட இழப்பு $${(varUsd / 1000000).toFixed(1)}M USD (₹${(varInr / 10000000).toFixed(0)} கோடி). மீட்பு நடவடிக்கைகள் உடனடியாக செயல்படுத்தப்பட வேண்டும்.`
-        : (locName.toLowerCase().includes("bengaluru") || locName.toLowerCase().includes("karnataka"))
-        ? `⚠️ [ತುರ್ತು ಎಚ್ಚರಿಕೆ | ಹಂತ: ${riskTier}] ${locName} ನಲ್ಲಿ ತೀವ್ರ ಪ್ರವಾಹ ಮತ್ತು ನೀರು ನಿಲ್ಲುವಿಕೆ (${depth} ಸೆಂ.ಮೀ) ಸಂಭವನೀಯತೆ ಇದೆ. ಅಂದಾಜು ನಷ್ಟ $${(varUsd / 1000000).toFixed(1)}M USD (₹${(varInr / 10000000).toFixed(0)} ಕೋಟಿ). ತಕ್ಷಣ ರಕ್ಷಣಾ ಕ್ರಮಗಳನ್ನು ಕೈಗೊಳ್ಳಿ.`
-        : (locName.toLowerCase().includes("japan") || locName.toLowerCase().includes("tokyo"))
-        ? `⚠️ [緊急警報 | レベル: ${riskTier}] ${locName}における深刻な浸水被害（水深${depth}cm）の予測。想定被害総額: $${(varUsd / 1000000).toFixed(1)}M USD (₹${(varInr / 10000000).toFixed(0)} Cr)。直ちに排水ポンプを配備し警戒態勢を確立してください。`
-        : `⚠️ [टेरा-सेंटिनल वैश्विक चेतावनी | स्तर: ${riskTier}] ${locName} में ${sat}% संतृप्ति और तीव्र मौसमी दबाव के कारण जलभराव का जोखिम है। अनुमानित वित्तीय जोखिम $${(varUsd / 1000000).toFixed(1)}M USD (₹${(varInr / 10000000).toFixed(0)} करोड़) है। आपातकालीन जल निकासी और सुरक्षा प्रोटोकॉल तत्काल लागू करें।`,
-      execution_time_ms: 68.7
-    },
-    thought_trace: [
-      {
-        agent_id: "agent-1-acute",
-        step_name: "UNDERSTAND",
-        action_type: "INGEST",
-        content: `Ingesting telemetry at ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E. Meteorological anomaly simulation: +${rain}mm.`,
-        timestamp: new Date().toLocaleTimeString()
-      },
-      {
-        agent_id: "agent-1-acute",
-        step_name: "REASON & PREDICT",
-        action_type: "MODEL_INFERENCE",
-        content: `GradientBoostingClassifier evaluated risk: ${riskScore.toFixed(2)} (${riskTier}).`,
-        timestamp: new Date().toLocaleTimeString()
-      },
-      {
-        agent_id: "agent-2-chronic",
-        step_name: "GEO_COMPUTATION",
-        action_type: "TOOL_CALL",
-        content: `30m DEM elevation pooling modeled depth: ${depth}cm. Multi-tier GIS layer generated.`,
-        timestamp: new Date().toLocaleTimeString()
-      },
-      {
-        agent_id: "agent-3-financial",
-        step_name: "VAR SIMULATION & RAG",
-        action_type: "FINANCIAL_MODEL",
-        content: `ChromaDB retrieved ESG compliance directives & catastrophe guidelines. Value at Risk: $${(varUsd / 1000000).toFixed(1)}M USD.`,
-        timestamp: new Date().toLocaleTimeString()
-      },
-      {
-        agent_id: "agent-3-financial",
-        step_name: "GLOBAL DISPATCH",
-        action_type: "DELIVER",
-        content: "Generated verified English (Primary Global) and multilingual broadcast alerts.",
-        timestamp: new Date().toLocaleTimeString()
-      }
-    ]
-  };
-}
-
 // ========================================================
 // AMBIENT PARTICLE BACKGROUND (Inspired by nissh.info)
 // ========================================================
@@ -787,10 +514,10 @@ function TelemetryTicker() {
       <div className="marquee-content">
         <span className="marquee-item">
           <span className="pulse-ping"><span className="pulse-ping-dot"></span><span className="pulse-ping-core"></span></span>
-          <span className="marquee-emerald">GLOBAL CLIMATE RADAR:</span> PLANETARY MULTI-HAZARD OBSERVATORY ACTIVE (OPEN-METEO / NASA SRTM / SENTINEL-1)
+          <span className="marquee-emerald">GLOBAL CLIMATE RADAR:</span> MODELED RISK SCREENING; CHECK SOURCE AVAILABILITY
         </span>
         <span className="marquee-item">
-          <span className="marquee-highlight">AGENT 1 (ACUTE RISK):</span> GRADIENT BOOSTING ML CLASSIFIER (95.14% CV ACCURACY ON IMD CENTROIDS + 30M SRTM PHYSICS)
+          <span className="marquee-highlight">AGENT 1 (ACUTE RISK):</span> MODEL OUTPUTS ARE NOT OBSERVED FLOOD PROBABILITIES
         </span>
         <span className="marquee-item">
           <span className="marquee-amber">AGENT 2 (CHRONIC HAZARD):</span> 30m SRTM DEM & HAZUS DEPTH-DAMAGE ENGINE
@@ -817,12 +544,15 @@ const SCENARIO_PRESETS = [
   { id: "rotterdam_surge", label: "🇳🇱 Rotterdam Storm Surge", desc: "North Sea Barrier Test + Delta Runoff | 95mm rain / 88% sat", rain: 95, sat: 88, hotspotId: "rotterdam-delta" },
   { id: "tokyo_typhoon", label: "🇯🇵 Tokyo Super Typhoon", desc: "Arakawa Lowland Inundation | 140mm rain / 95% sat", rain: 140, sat: 95, hotspotId: "tokyo-arakawa" },
   { id: "nyc_hurricane", label: "🇺🇸 NYC Hurricane Storm Surge", desc: "Lower Manhattan Subway Tunnel Threat | 110mm rain / 90% sat", rain: 110, sat: 90, hotspotId: "newyork-manhattan" },
-  { id: "mithi_cloudburst", label: "🇮🇳 Mumbai Cloudburst & Sea Lock", desc: "Google LSTM + DGMR P(R>80)=89% | 135mm rain / 94% sat", rain: 135, sat: 94, hotspotId: "mumbai-mithi" },
+  { id: "mithi_cloudburst", label: "🇮🇳 Mumbai Cloudburst & Sea Lock", desc: "What-if inputs | 135mm rain / 94% sat", rain: 135, sat: 94, hotspotId: "mumbai-mithi" },
   { id: "accra_flash", label: "🇬🇭 Accra Odaw Basin Flash Flood", desc: "Korle Lagoon Choke + Convective Torrent | 105mm rain / 91% sat", rain: 105, sat: 91, hotspotId: "accra-odaw" },
   { id: "indus_surge", label: "🇵🇰 Sindh Indus Super Flood", desc: "Glacial Melt + Heavy Monsoon Depression | 130mm rain / 96% sat", rain: 130, sat: 96, hotspotId: "sindh-indus" }
 ];
 
+const MCP_CONFIG_COMMAND = "aegis mcp config";
+
 const MCP_TOOL_TEMPLATES: Record<string, string> = {
+  compare_water_plans: JSON.stringify(pumpSchedules, null, 2),
   fetch_weather_vectors: '{\n  "lat": 1.2868,\n  "lon": 103.8545\n}',
   run_flood_classifier: '{\n  "precipitation_24h_mm": 95.0,\n  "precipitation_7d_mm": 210.0,\n  "soil_saturation_pct": 88.0,\n  "relative_humidity_pct": 85.0,\n  "elevation_m": 12.0\n}',
   compute_dem_exposure: '{\n  "lat": 1.2868,\n  "lon": 103.8545,\n  "risk_score": 0.78,\n  "radius_km": 10.0\n}',
@@ -838,16 +568,22 @@ export function App() {
   const [locationName, setLocationName] = useState<string>("Singapore — Marina Bay & Kallang Basin");
 
   // Executive Top Nav View Mode: 'command' | 'agents' | 'mcp' | 'finance' | 'blockchain' | 'veda' | 'mesh' | 'evac' | 'humanitarian' | 'multihazard'
-  const [activeView, setActiveView] = useState<"command" | "agents" | "mcp" | "finance" | "blockchain" | "veda" | "mesh" | "evac" | "humanitarian" | "multihazard">("command");
+  const [activeView, setActiveView] = useState<"command" | "agents" | "mcp" | "finance" | "blockchain" | "veda" | "mesh" | "evac" | "humanitarian" | "multihazard" | "forest" | "water" | "evidence">("command");
+  const [assessmentDraft, setAssessmentDraft] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    const receive = (event: Event) => { setAssessmentDraft((event as CustomEvent).detail); setActiveView("evidence"); };
+    window.addEventListener("aegis-evidence-ready", receive);
+    return () => window.removeEventListener("aegis-evidence-ready", receive);
+  }, []);
   const [isNavExpanded, setIsNavExpanded] = useState<boolean>(true);
 
   // MCP Hub Connection & Interactive Tester State
   const [showMcpModal, setShowMcpModal] = useState<boolean>(false);
   const [mcpModalTab, setMcpModalTab] = useState<"claude" | "cursor" | "playground" | "catalog">("claude");
-  const [mcpToolName, setMcpToolName] = useState<string>("fetch_weather_vectors");
-  const [mcpParamsJson, setMcpParamsJson] = useState<string>(MCP_TOOL_TEMPLATES["fetch_weather_vectors"]);
+  const [mcpToolName, setMcpToolName] = useState<string>("compare_water_plans");
+  const [mcpParamsJson, setMcpParamsJson] = useState<string>(MCP_TOOL_TEMPLATES.compare_water_plans);
   const [mcpLoading, setMcpLoading] = useState<boolean>(false);
-  const [mcpResult, setMcpResult] = useState<any>(null);
+  const [mcpResult, setMcpResult] = useState<McpReply | null>(null);
   const [mcpCopied, setMcpCopied] = useState<boolean>(false);
   const [activePreset, setActivePreset] = useState<string | null>(null);
 
@@ -858,7 +594,8 @@ export function App() {
   // Analysis State
   const [loading, setLoading] = useState<boolean>(false);
   const [isRateLimited, setIsRateLimited] = useState<boolean>(false);
-  const [result, setResult] = useState<AnalysisResult | null>(() => buildFallbackAnalysis(1.2868, 103.8545, "Singapore — Marina Bay & Kallang Basin", 85, 90));
+  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [analysisError, setAnalysisError] = useState('');
   const [activeLangTab, setActiveLangTab] = useState<"english" | "regional">("english");
   const [wsConnected, setWsConnected] = useState<boolean>(false);
   const [liveSteps, setLiveSteps] = useState<ThoughtStep[]>([]);
@@ -1087,8 +824,7 @@ export function App() {
       geoLayerGroupRef.current = L.layerGroup().addTo(map);
       mapInstanceRef.current = map;
 
-      // Draw initial fallback layer
-      renderGeoLayer(generateFallbackGeoJson(currentLat, currentLon, 85));
+      // Risk overlays are drawn only after a successful server response.
     }
   }, []);
 
@@ -1101,6 +837,9 @@ export function App() {
     customSat = simSat
   ) => {
     setLoading(true);
+    setResult(null);
+    setAnalysisError('');
+    geoLayerGroupRef.current?.clearLayers();
     setLiveSteps([]);
 
     // Pan map smoothly
@@ -1176,19 +915,15 @@ export function App() {
           const geoData = await geoRes.json();
           renderGeoLayer(geoData);
         } else {
-          renderGeoLayer(generateFallbackGeoJson(lat, lon, data.agent2?.waterlogging_depth_cm || 75));
+          geoLayerGroupRef.current?.clearLayers();setAnalysisError('Risk computed; map geometry is unavailable.');
         }
       } catch (geoErr) {
-        renderGeoLayer(generateFallbackGeoJson(lat, lon, data.agent2?.waterlogging_depth_cm || 75));
+        geoLayerGroupRef.current?.clearLayers();setAnalysisError('Risk computed; map geometry is unavailable.');
       }
     } catch (err: any) {
-      console.warn("Backend API offline, throttled (HTTP 429), or unreachable, engaging autonomous edge fallback:", err);
-      const is429 = Boolean(err?.message?.includes("429") || (typeof err === "string" && err.includes("429")));
-      setIsRateLimited(is429);
-      const fallbackData = buildFallbackAnalysis(lat, lon, locName, customRain, customSat);
-      setResult(fallbackData);
-      setLiveSteps(fallbackData.thought_trace);
-      renderGeoLayer(generateFallbackGeoJson(lat, lon, fallbackData.agent2?.waterlogging_depth_cm || 75));
+      setIsRateLimited(Boolean(err?.message?.includes('429')));
+      setResult(null);setLiveSteps([]);geoLayerGroupRef.current?.clearLayers();
+      setAnalysisError('Risk analysis unavailable: '+(err?.message || 'Request failed')+'. Retry when the backend is available.');
     } finally {
       setLoading(false);
     }
@@ -1333,61 +1068,12 @@ export function App() {
           id: "mcp-test-" + Date.now()
         })
       });
-      if (res.ok) {
-        const data = await res.json();
-        setMcpResult(data);
-      } else {
-        // Resilient fallback simulation
-        setMcpResult({
-          jsonrpc: "2.0",
-          id: "mcp-sim-1",
-          result: {
-            tool,
-            status: "executed",
-            execution_engine: "AEGIS MCP Hub v1.0.0",
-            timestamp: new Date().toISOString(),
-            output: {
-              status: "COMPLETED",
-              target_tool: tool,
-              params_received: parsed,
-              message: "Tool successfully resolved via AEGIS JSON-RPC 2.0 Model Context Protocol Gateway."
-            }
-          }
-        });
-      }
-    } catch (err: any) {
-      // Deterministic tool response for robust evaluation
-      setMcpResult({
-        jsonrpc: "2.0",
-        id: "mcp-sim-2",
-        result: {
-          tool,
-          status: "executed_resilient",
-          latency_ms: 38,
-          data: {
-            tool_name: tool,
-            protocol: "Model Context Protocol JSON-RPC 2.0",
-            mcp_version: "2024-11-05",
-            result: tool === "fetch_weather_vectors" ? {
-              source: "Open-Meteo Gateway",
-              precipitation_24h_mm: 74.2,
-              soil_saturation_pct: 88.5,
-              relative_humidity_pct: 86.0
-            } : tool === "run_flood_classifier" ? {
-              risk_score: 0.82,
-              risk_tier: "CRITICAL",
-              dominant_factor: "precipitation_24h"
-            } : tool === "compute_dem_exposure" ? {
-              exposure_tier: "INFRASTRUCTURE_FAILURE",
-              waterlogging_depth_cm: 92,
-              buildings_at_risk: 384
-            } : {
-              var_multiplier: 1.85,
-              applicable_regulations: ["SEBI BRSR Core Mandate", "NDMA Flood Guidelines 2024"]
-            }
-          }
-        }
-      });
+      if (!res.ok) throw new Error(`Hub returned HTTP ${res.status}`);
+      const reply = await res.json();
+      if (reply?.jsonrpc !== "2.0" || (!reply.result && !reply.error)) throw new Error("Invalid Hub response");
+      setMcpResult(reply);
+    } catch (err) {
+      setMcpResult({error: {code: -32000, message: `Hub call failed. ${err instanceof Error ? err.message : "Check the connection."}`}});
     } finally {
       setMcpLoading(false);
     }
@@ -1479,9 +1165,29 @@ export function App() {
 
         {/* Navigation Modules (Categorized into 3 sleek operational tiers) */}
         <div className="sidebar-content">
-          {/* Group 1: Core Intelligence */}
+          {/* Group 1: Core Verified Evidence Pipeline */}
           <div className="sidebar-section">
-            {isNavExpanded && <div className="sidebar-section-title">Core Intelligence</div>}
+            {isNavExpanded && <div className="sidebar-section-title">Verified Evidence Pipeline</div>}
+
+            <button className={`sidebar-item ${activeView === "evidence" ? "active" : ""}`} onClick={() => setActiveView("evidence")} aria-label="Planning and Evidence Review"><div className="sidebar-item-icon"><Activity size={15} /></div>{isNavExpanded && (<><span className="sidebar-item-label">Planning &amp; Review</span><span className="sidebar-item-badge">CORE</span></>)}</button>
+            <button className={`sidebar-item ${activeView === "water" ? "active" : ""}`} onClick={() => setActiveView("water")} aria-current={activeView === "water" ? "page" : undefined} title="Water Accounting" aria-label="Water Accounting"><div className="sidebar-item-icon"><Activity size={15} /></div>{isNavExpanded && (<><span className="sidebar-item-label">Water Accounting</span><span className="sidebar-item-badge">MRV</span></>)}</button>
+            <button
+              className={`sidebar-item ${activeView === "forest" ? "active" : ""}`}
+              onClick={() => setActiveView("forest")}
+              title="Forest Evidence"
+              aria-label="Forest Evidence"
+              aria-current={activeView === "forest" ? "page" : undefined}
+            >
+              <div className="sidebar-item-icon">
+                <Satellite size={15} color={activeView === "forest" ? "#6EE7B7" : "var(--color-text-secondary)"} />
+              </div>
+              {isNavExpanded && (<><span className="sidebar-item-label">Forest Evidence</span><span className="sidebar-item-badge">SAR/OPT</span></>)}
+            </button>
+          </div>
+
+          {/* Group 2: Telemetry & Simulation Cockpit */}
+          <div className="sidebar-section">
+            {isNavExpanded && <div className="sidebar-section-title">Telemetry &amp; Simulation</div>}
             
             <button
               className={`sidebar-item ${activeView === "command" ? "active" : ""}`}
@@ -1494,7 +1200,7 @@ export function App() {
               {isNavExpanded && (
                 <>
                   <span style={{ fontWeight: activeView === "command" ? 700 : 500 }}>Command Radar</span>
-                  <span className="sidebar-item-badge">LIVE GIS</span>
+                  <span className="sidebar-item-badge">RADAR</span>
                 </>
               )}
             </button>
@@ -1525,8 +1231,8 @@ export function App() {
               </div>
               {isNavExpanded && (
                 <>
-                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "multihazard" ? 700 : 500 }}>Multi-Hazard & Eco</span>
-                  <span className="sidebar-item-badge">NEW</span>
+                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "multihazard" ? 700 : 500 }}>Multi-Hazard &amp; Eco</span>
+                  <span className="sidebar-item-badge">MOD</span>
                 </>
               )}
             </button>
@@ -1548,9 +1254,9 @@ export function App() {
             </button>
           </div>
 
-          {/* Group 2: Financial & Risk Governance */}
+          {/* Group 3: Financial & Ledger Testbed (Settlement Disabled by Default) */}
           <div className="sidebar-section">
-            {isNavExpanded && <div className="sidebar-section-title">Risk & Governance</div>}
+            {isNavExpanded && <div className="sidebar-section-title">Governance &amp; Testbed</div>}
 
             <button
               className={`sidebar-item ${activeView === "finance" ? "active" : ""}`}
@@ -1562,7 +1268,7 @@ export function App() {
               </div>
               {isNavExpanded && (
                 <>
-                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "finance" ? 700 : 500 }}>Financial & BRSR</span>
+                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "finance" ? 700 : 500 }}>Financial &amp; BRSR</span>
                   <span className="sidebar-item-badge">VAR</span>
                 </>
               )}
@@ -1571,15 +1277,15 @@ export function App() {
             <button
               className={`sidebar-item ${activeView === "blockchain" ? "active" : ""}`}
               onClick={() => setActiveView("blockchain")}
-              title="Web3 Cryptographic Ledger Audit Trail"
+              title="EVM Cryptographic Ledger Testbed (Settlement Disabled in Runtime)"
             >
               <div className="sidebar-item-icon">
                 <Shield size={15} color={activeView === "blockchain" ? "#A78BFA" : "var(--color-text-secondary)"} />
               </div>
               {isNavExpanded && (
                 <>
-                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "blockchain" ? 700 : 500 }}>Web3 & Ledger</span>
-                  <span className="sidebar-item-badge">ON-CHAIN</span>
+                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "blockchain" ? 700 : 500 }}>Web3 &amp; Ledger</span>
+                  <span className="sidebar-item-badge">TESTBED</span>
                 </>
               )}
             </button>
@@ -1587,15 +1293,15 @@ export function App() {
             <button
               className={`sidebar-item ${activeView === "humanitarian" ? "active" : ""}`}
               onClick={() => setActiveView("humanitarian")}
-              title="Humanitarian Relief & Carbon Credit Retirement"
+              title="Humanitarian Relief & Carbon Bridge Testbed"
             >
               <div className="sidebar-item-icon">
                 <HeartHandshake size={15} color={activeView === "humanitarian" ? "#34D399" : "var(--color-text-secondary)"} />
               </div>
               {isNavExpanded && (
                 <>
-                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "humanitarian" ? 700 : 500 }}>Humanitarian & Carbon</span>
-                  <span className="sidebar-item-badge">TOUCAN</span>
+                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "humanitarian" ? 700 : 500 }}>Humanitarian &amp; Carbon</span>
+                  <span className="sidebar-item-badge">SIM</span>
                 </>
               )}
             </button>
@@ -1733,6 +1439,9 @@ export function App() {
                 {activeView === "command" && "Planetary Command Radar"}
                 {activeView === "agents" && "Multi-Agent Swarm Intelligence"}
                 {activeView === "multihazard" && "Multi-Hazard Landslide & Ecological Radar"}
+                {activeView === "forest" && "Satellite Vegetation Evidence & Reproduction"}
+                {activeView === "water" && "Water Balance & Carbon Accounting"}
+                {activeView === "evidence" && "Planning & Evidence Review"}
                 {activeView === "veda" && "NASA VEDA Earth Data & Raster Comparator"}
                 {activeView === "finance" && "Financial Value-at-Risk & BRSR Audit"}
                 {activeView === "blockchain" && "Cryptographic Ledger & Audit Trail"}
@@ -1760,7 +1469,7 @@ export function App() {
                   <Compass size={12} />
                   <span>Target: <b>{locationName.split("—")[0]}</b></span>
                   <span className={`badge ${getTierClass(result?.agent1.risk_tier)}`} style={{ fontSize: "0.6rem", padding: "0 5px" }}>
-                    {result?.agent1.risk_tier || "CRITICAL"}
+                    {result?.agent1.risk_tier || "UNAVAILABLE"}
                   </span>
                 </div>
               )}
@@ -1816,7 +1525,7 @@ export function App() {
                   border: "1px solid rgba(245, 158, 11, 0.35)",
                   borderRadius: "9999px"
                 }}
-                title="Railway API Rate Limited (HTTP 429). Autonomous Edge Fallback active with zero downtime."
+                title="API rate limited (HTTP 429). No risk result is available."
               >
                 <Activity size={12} color="#F59E0B" />
                 <span className="mono" style={{ fontWeight: 600 }}>AUTONOMOUS FALLBACK</span>
@@ -2045,11 +1754,14 @@ export function App() {
             </button>
           </div>
 
+          {analysisError && <p role="alert" style={{color:'#fda4af',fontSize:'.8rem'}}>{analysisError}</p>}
           {/* Quick Stats Summary */}
           {result && (
             <div style={{ marginTop: "auto", padding: "10px", background: "rgba(0,0,0,0.2)", borderRadius: "var(--radius-md)", fontSize: "0.72rem", color: "var(--color-text-muted)" }}>
               <div>Coordinate: <span className="mono" style={{ color: "#FFF" }}>{result.lat.toFixed(4)}°N, {result.lon.toFixed(4)}°E</span></div>
               <div>Event ID: <span className="mono" style={{ color: "var(--color-primary)" }}>{result.event_id}</span></div>
+              <p>Modeled risk. No credit issuance or payment.</p>
+              <button className="btn btn-secondary" onClick={()=>{setAssessmentDraft({risk_event_id:result.event_id});setActiveView('evidence');}}>Plan from this risk event</button>
             </div>
           )}
         </aside>
@@ -2058,6 +1770,7 @@ export function App() {
             COLUMN 2: CENTER INTERACTIVE GIS MAP
             ====================================================== */}
         <main style={{ position: "relative", display: "flex", flexDirection: "column" }}>
+          {!result?.agent2 && <p role="status" style={{padding:12,color:'#fbbf24'}}>No modeled flood-depth result available.</p>}
           {/* Map Container */}
           <div ref={mapContainerRef} style={{ flex: 1, width: "100%", height: "100%" }} />
 
@@ -2170,9 +1883,9 @@ export function App() {
                   T+{scrubberHour}h {scrubberHour === 0 ? "(Nowcast)" : "(Forecast Sequence)"}
                 </span>
                 <span className="mono" style={{ color: "var(--color-text-secondary)", fontSize: "0.68rem" }}>
-                  P10: <b style={{ color: "#FFF" }}>{Math.round((result?.agent2?.waterlogging_depth_cm || 85) * 0.72 * (1 + (scrubberHour / 48) * 0.4))}cm</b> · 
-                  P50: <b style={{ color: "var(--color-watch)" }}>{Math.round((result?.agent2?.waterlogging_depth_cm || 85) * (1 + (scrubberHour / 48) * 0.4))}cm</b> · 
-                  P90: <b style={{ color: "#D62828" }}>{Math.round((result?.agent2?.waterlogging_depth_cm || 85) * 1.45 * (1 + (scrubberHour / 48) * 0.4))}cm</b>
+                  Low scenario: <b style={{ color: "#FFF" }}>{Math.round((result?.agent2?.waterlogging_depth_cm ?? 0) * 0.72 * (1 + (scrubberHour / 48) * 0.4))}cm</b> ·
+                  Central scenario: <b style={{ color: "var(--color-watch)" }}>{Math.round((result?.agent2?.waterlogging_depth_cm ?? 0) * (1 + (scrubberHour / 48) * 0.4))}cm</b> ·
+                  High scenario: <b style={{ color: "#D62828" }}>{Math.round((result?.agent2?.waterlogging_depth_cm ?? 0) * 1.45 * (1 + (scrubberHour / 48) * 0.4))}cm</b>
                 </span>
               </div>
               <input
@@ -2193,8 +1906,8 @@ export function App() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize: "0.65rem", color: "var(--color-text-muted)" }} className="mono">
-              <span style={{ color: "var(--color-safe)", fontWeight: 700 }}>Google Seq LSTM</span>
-              <span>48h Lead Time</span>
+              <span style={{ color: "var(--color-safe)", fontWeight: 700 }}>Illustrative sensitivity only</span>
+              <span>Fixed multipliers, not forecast quantiles</span>
             </div>
           </div>
         </main>
@@ -2666,7 +2379,7 @@ export function App() {
                     <span className="mono" style={{ fontSize: "0.7rem", color: "var(--color-danger)", fontWeight: 700 }}>AGENT 1</span>
                     <h3 style={{ fontSize: "1rem", color: "#FFF" }}>Acute Physical Risk</h3>
                   </div>
-                  <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>ML Classifier • 95.14% CV Accuracy (IMD Centroids + 30m SRTM) • F1: 0.90</div>
+                  <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>Risk model • Deployment calibration unverified</div>
                 </div>
                 <span className={`badge ${getTierClass(result?.agent1?.risk_tier)}`}>
                   {result?.agent1?.risk_tier || "HIGH"}
@@ -2907,21 +2620,14 @@ export function App() {
                     <Bot size={16} color="var(--color-primary)" />
                     <h3 style={{ fontSize: "0.95rem", color: "#FFF" }}>Connect to Claude Desktop</h3>
                   </div>
-                  <span className="badge badge-safe">OFFICIAL STDIO</span>
+                  <span className="badge badge-safe">STDIO</span>
                 </div>
                 <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", marginBottom: "10px", lineHeight: 1.4 }}>
-                  Add this to your <code>claude_desktop_config.json</code> to give Claude direct access to AEGIS climate models and flood predictions:
+                  Run this command from your installed AEGIS CLI. Paste its JSON output into your MCP client settings to audit satellite evidence offline.
                 </p>
 
                 <div className="code-snippet-box" style={{ marginBottom: "10px" }}>
-                  <pre style={{ margin: 0 }}>{JSON.stringify({
-                    mcpServers: {
-                      "aegis-climate": {
-                        command: "python",
-                        args: ["-m", "mcp_hub.stdio_server"]
-                      }
-                    }
-                  }, null, 2)}</pre>
+                  <pre style={{ margin: 0 }}>{MCP_CONFIG_COMMAND}</pre>
                 </div>
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -2932,20 +2638,13 @@ export function App() {
                     className="btn-secondary"
                     style={{ fontSize: "0.72rem", padding: "4px 10px" }}
                     onClick={() => {
-                      navigator.clipboard.writeText(JSON.stringify({
-                        mcpServers: {
-                          "aegis-climate": {
-                            command: "python",
-                            args: ["-m", "mcp_hub.stdio_server"]
-                          }
-                        }
-                      }, null, 2));
+                      navigator.clipboard.writeText(MCP_CONFIG_COMMAND);
                       setMcpCopied(true);
                       setTimeout(() => setMcpCopied(false), 2000);
                     }}
                   >
                     {mcpCopied ? <Check size={12} color="var(--color-safe)" /> : <Copy size={12} />}
-                    <span>{mcpCopied ? "Copied!" : "Copy Claude Config"}</span>
+                    <span>{mcpCopied ? "Copied!" : "Copy command"}</span>
                   </button>
                 </div>
               </div>
@@ -2965,7 +2664,7 @@ export function App() {
 
                 <div className="code-snippet-box" style={{ marginBottom: "8px" }}>
                   <span style={{ color: "#F4A261" }}># Stdio Command:</span><br/>
-                  python -m mcp_hub.stdio_server<br/><br/>
+                  aegis mcp<br/><br/>
                   <span style={{ color: "var(--color-primary)" }}># HTTP JSON-RPC Endpoint:</span><br/>
                   POST {getPublicBackendUrl()}/mcp/invoke
                 </div>
@@ -2986,7 +2685,7 @@ export function App() {
                 <span className="badge badge-safe">LIVE CALLER</span>
               </div>
               <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
-                Execute any registered climate risk tool directly over the Model Context Protocol:
+                Compare two supplied pump schedules on the same grid and demand. Edit the inputs and inspect which plan restores the tank.
               </p>
 
               {/* Tool Selector */}
@@ -3002,6 +2701,7 @@ export function App() {
                   onChange={(e) => {
                     const t = e.target.value;
                     setMcpToolName(t);
+                      setMcpResult(null);
                     setMcpParamsJson(MCP_TOOL_TEMPLATES[t] || "{}");
                   }}
                   style={{
@@ -3015,6 +2715,7 @@ export function App() {
                     outline: "none"
                   }}
                 >
+                  <option value="compare_water_plans">compare_water_plans (24-hour pump schedules)</option>
                   <option value="fetch_weather_vectors">fetch_weather_vectors (Open-Meteo Live Telemetry)</option>
                   <option value="run_flood_classifier">run_flood_classifier (Acute ML Flood Probability)</option>
                   <option value="compute_dem_exposure">compute_dem_exposure (30m DEM & Infrastructure HAZUS)</option>
@@ -3058,18 +2759,7 @@ export function App() {
                 <span>{mcpLoading ? "Executing JSON-RPC..." : "⚡ Execute MCP Tool Call (JSON-RPC 2.0)"}</span>
               </button>
 
-              {/* Execution Result Box */}
-              {mcpResult && (
-                <div style={{ marginTop: "6px" }}>
-                  <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginBottom: "4px", display: "flex", justifyContent: "space-between" }}>
-                    <span>JSON-RPC 2.0 Response:</span>
-                    <span className="mono" style={{ color: "var(--color-safe)" }}>200 OK</span>
-                  </div>
-                  <div className="code-snippet-box" style={{ maxHeight: "180px", overflowY: "auto" }}>
-                    <pre style={{ margin: 0 }}>{JSON.stringify(mcpResult, null, 2)}</pre>
-                  </div>
-                </div>
-              )}
+              {mcpResult && <McpResponse reply={mcpResult} />}
             </div>
           </div>
 
@@ -3077,7 +2767,7 @@ export function App() {
           <div className="glass-card" style={{ padding: "18px", border: "1px solid rgba(255, 255, 255, 0.08)" }}>
             <h3 style={{ fontSize: "0.95rem", color: "#FFF", marginBottom: "12px", display: "flex", alignItems: "center", gap: "8px" }}>
               <Layers size={16} color="var(--color-primary)" />
-              Official Registered Tools Catalog (4 Active Tools)
+              More Hub tools
             </h3>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "12px" }}>
@@ -3092,7 +2782,7 @@ export function App() {
               <div style={{ background: "rgba(0,0,0,0.3)", padding: "12px", borderRadius: "8px", borderTop: "2px solid var(--color-danger)" }}>
                 <span className="mono" style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--color-danger)" }}>run_flood_classifier</span>
                 <p style={{ fontSize: "0.7rem", color: "var(--color-text-secondary)", marginTop: "4px" }}>
-                  Runs trained XGBoost classifier over 6-feature environmental matrix to return flash flood probability.
+                  Runs trained scikit-learn GradientBoostingClassifier over 6-feature environmental matrix to estimate flash flood probability (deterministic fallback if artifact unavailable).
                 </p>
                 <div style={{ fontSize: "0.65rem", color: "var(--color-text-muted)", marginTop: "6px" }}>Target: Agent 1 (Acute)</div>
               </div>
@@ -3348,6 +3038,25 @@ export function App() {
         </main>
       )}
 
+      <main
+        className="main-content animate-fade-in"
+        style={{ display: activeView === "evidence" ? "block" : "none", flex: 1, minHeight: 0, overflowY: "auto", padding: "20px 24px 60px" }}
+      >
+        <EvidenceWorkspace backendBase={getBackendBase()} draft={assessmentDraft} active={activeView === "evidence"} />
+      </main>
+      <main
+        className="main-content animate-fade-in"
+        style={{ display: activeView === "water" ? "block" : "none", flex: 1, minHeight: 0, overflowY: "auto", padding: "20px 24px 60px" }}
+      >
+        <WaterAccountingPanel backendBase={getBackendBase()} />
+      </main>
+      <main
+        className="main-content animate-fade-in"
+        style={{ display: activeView === "forest" ? "block" : "none", flex: 1, minHeight: 0, overflowY: "auto", padding: "20px 24px 60px" }}
+      >
+        <ForestEvidencePanel backendBase={getBackendBase()} />
+      </main>
+
       </div> {/* end app-main-viewport */}
 
       {/* ========================================================
@@ -3412,7 +3121,7 @@ export function App() {
 
             {/* Executive Summary Block */}
             <div style={{ background: "rgba(14, 154, 167, 0.1)", border: "1px solid rgba(14, 154, 167, 0.3)", borderRadius: "8px", padding: "14px", marginBottom: "20px", fontSize: "0.82rem", lineHeight: 1.6, color: "var(--color-text-primary)" }}>
-              <b>Executive Intelligence Summary:</b> Autonomous 3-agent intelligence cascade evaluated acute meteorological telemetry, 30m DEM elevation basins, and regulatory policy mandates for <b>{locationName}</b>. Acute physical flood risk is evaluated at <b>{result ? (result.agent1.risk_score * 100).toFixed(0) : 88}% ({result?.agent1.risk_tier || "CRITICAL"})</b>, projecting direct structural inundation of <b>{result?.agent2?.waterlogging_depth_cm || 85} cm</b> across {result?.agent2?.buildings_at_risk || 340} critical assets. Total Enterprise Value at Risk (VaR) is estimated at <b>₹{result?.agent3 ? (result.agent3.var_estimate_inr / 10000000).toFixed(2) : "1,182.75"} Crores</b> (${result?.agent3 ? (result.agent3.var_estimate_usd / 1000000).toFixed(2) : "142.50"}M USD).
+              <b>Executive Intelligence Summary:</b> Autonomous 3-agent intelligence cascade evaluated acute meteorological telemetry, 30m DEM elevation basins, and regulatory policy mandates for <b>{locationName}</b>. Acute physical flood risk is evaluated at <b>{result ? (result.agent1.risk_score * 100).toFixed(0) : 88}% ({result?.agent1.risk_tier || "UNAVAILABLE"})</b>, projecting direct structural inundation of <b>{result?.agent2?.waterlogging_depth_cm || 85} cm</b> across {result?.agent2?.buildings_at_risk || 340} critical assets. Total Enterprise Value at Risk (VaR) is estimated at <b>₹{result?.agent3 ? (result.agent3.var_estimate_inr / 10000000).toFixed(2) : "1,182.75"} Crores</b> (${result?.agent3 ? (result.agent3.var_estimate_usd / 1000000).toFixed(2) : "142.50"}M USD).
             </div>
 
             {/* 3 Pillar Summary Grid */}
@@ -3894,7 +3603,7 @@ ANTHROPIC_API_KEY=`;
             {mcpModalTab === "claude" && (
               <div>
                 <p style={{ fontSize: "0.8rem", color: "var(--color-text-primary)", marginBottom: "12px", lineHeight: 1.5 }}>
-                  Claude Desktop natively supports the Model Context Protocol. Adding this snippet enables Claude to query live flood models, elevation deltas, and corporate Value-at-Risk calculations on demand:
+                  After installing the AEGIS CLI, generate a configuration that uses your local Node executable and the installed package.
                 </p>
 
                 <div style={{ background: "rgba(0,0,0,0.4)", borderRadius: "8px", border: "1px solid rgba(0, 240, 255, 0.2)", padding: "14px", marginBottom: "16px" }}>
@@ -3906,37 +3615,23 @@ ANTHROPIC_API_KEY=`;
                       className="btn-secondary"
                       style={{ fontSize: "0.72rem", padding: "4px 10px" }}
                       onClick={() => {
-                        const snippet = JSON.stringify({
-                          mcpServers: {
-                            "aegis-climate": {
-                              command: "python",
-                              args: ["-m", "mcp_hub.stdio_server"]
-                            }
-                          }
-                        }, null, 2);
+                        const snippet = MCP_CONFIG_COMMAND;
                         navigator.clipboard.writeText(snippet);
                         setMcpCopied(true);
                         setTimeout(() => setMcpCopied(false), 2000);
                       }}
                     >
                       {mcpCopied ? <Check size={12} color="var(--color-safe)" /> : <Copy size={12} />}
-                      <span>{mcpCopied ? "Copied to Clipboard!" : "Copy JSON Snippet"}</span>
+                      <span>{mcpCopied ? "Copied to Clipboard!" : "Copy command"}</span>
                     </button>
                   </div>
-                  <pre className="code-snippet-box" style={{ margin: 0 }}>{JSON.stringify({
-                    mcpServers: {
-                      "aegis-climate": {
-                        command: "python",
-                        args: ["-m", "mcp_hub.stdio_server"]
-                      }
-                    }
-                  }, null, 2)}</pre>
+                  <pre className="code-snippet-box" style={{ margin: 0 }}>{MCP_CONFIG_COMMAND}</pre>
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "0.75rem", color: "var(--color-text-secondary)" }}>
                   <div><b>Step 1:</b> Open Claude Desktop Settings &gt; Developer &gt; Edit Config.</div>
-                  <div><b>Step 2:</b> Paste the JSON snippet above into <code>claude_desktop_config.json</code>.</div>
-                  <div><b>Step 3:</b> Restart Claude Desktop. You will see a hammer icon with 4 AEGIS climate tools!</div>
+                  <div><b>Step 2:</b> Paste the command’s JSON output into <code>claude_desktop_config.json</code>.</div>
+                  <div><b>Step 3:</b> Restart the client and ask it to audit the Bhuj archive, identify the control-adjusted gain and try changing one image.</div>
                 </div>
               </div>
             )}
@@ -3954,7 +3649,7 @@ ANTHROPIC_API_KEY=`;
                       Stdio Transport (CLI / Cursor)
                     </div>
                     <code className="mono" style={{ color: "#FFF", fontSize: "0.8rem" }}>
-                      python -m mcp_hub.stdio_server
+                      aegis mcp
                     </code>
                     <p style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginTop: "4px" }}>
                       Reads JSON-RPC from standard input and streams standard output.
@@ -3978,10 +3673,10 @@ ANTHROPIC_API_KEY=`;
                       Instant CLI & Agent Runner (NPX / Node.js)
                     </div>
                     <code className="mono" style={{ color: "#38BDF8", fontSize: "0.78rem", display: "block", marginBottom: "6px" }}>
-                      npx aegis-climate analyze mumbai --rain 125 --sat 92
+                      aegis demo
                     </code>
                     <p style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
-                      Zero dependencies required. Runs full 3-agent flood cascade, 30m NASA SRTM elevation physics, and on-chain evidence verification directly in your terminal.
+                      Checks the archived Bhuj report and 12 images, then changes one byte in memory to demonstrate mismatch detection.
                     </p>
                   </div>
 
@@ -3993,9 +3688,9 @@ ANTHROPIC_API_KEY=`;
                     <code className="mono" style={{ color: "#FFF", fontSize: "0.72rem", display: "block", wordBreak: "break-all", marginBottom: "8px" }}>
                       {`curl -X POST ${getPublicBackendUrl()}/mcp/invoke -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","method":"tools/list","id":"1"}'`}
                     </code>
-                    <div style={{ fontSize: "0.68rem", color: "#9CA3AF", marginBottom: "2px" }}>Windows PowerShell (use curl.exe):</div>
+                    <div style={{ fontSize: "0.68rem", color: "#9CA3AF", marginBottom: "2px" }}>Windows PowerShell:</div>
                     <code className="mono" style={{ color: "#F59E0B", fontSize: "0.72rem", display: "block", wordBreak: "break-all" }}>
-                      {`curl.exe -X POST ${getPublicBackendUrl()}/mcp/invoke -H "Content-Type: application/json" -d "{\"jsonrpc\":\"2.0\",\"method\":\"tools/list\",\"id\":\"1\"}"`}
+                      {`Invoke-RestMethod -Method Post -Uri '${getPublicBackendUrl()}/mcp/invoke' -ContentType 'application/json' -Body '{"jsonrpc":"2.0","method":"tools/list","id":"1"}'`}
                     </code>
                   </div>
                 </div>
@@ -4017,6 +3712,7 @@ ANTHROPIC_API_KEY=`;
                     onChange={(e) => {
                       const t = e.target.value;
                       setMcpToolName(t);
+                      setMcpResult(null);
                       setMcpParamsJson(MCP_TOOL_TEMPLATES[t] || "{}");
                     }}
                     style={{
@@ -4030,6 +3726,7 @@ ANTHROPIC_API_KEY=`;
                       outline: "none"
                     }}
                   >
+                    <option value="compare_water_plans">compare_water_plans (24-hour pump schedules)</option>
                     <option value="fetch_weather_vectors">fetch_weather_vectors (Open-Meteo Live Telemetry)</option>
                     <option value="run_flood_classifier">run_flood_classifier (Acute ML Flood Probability)</option>
                     <option value="compute_dem_exposure">compute_dem_exposure (30m DEM & Infrastructure HAZUS)</option>
@@ -4072,16 +3769,7 @@ ANTHROPIC_API_KEY=`;
                   <span>{mcpLoading ? "Executing JSON-RPC..." : "⚡ Execute MCP Tool Call (JSON-RPC 2.0)"}</span>
                 </button>
 
-                {mcpResult && (
-                  <div>
-                    <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)", marginBottom: "4px" }}>
-                      JSON-RPC 2.0 Response:
-                    </div>
-                    <div className="code-snippet-box" style={{ maxHeight: "200px", overflowY: "auto" }}>
-                      <pre style={{ margin: 0 }}>{JSON.stringify(mcpResult, null, 2)}</pre>
-                    </div>
-                  </div>
-                )}
+                {mcpResult && <McpResponse reply={mcpResult} />}
               </div>
             )}
 

@@ -335,6 +335,17 @@ export const BlockchainPanel: React.FC<BlockchainPanelProps> = ({
     }
   };
 
+  if (!currentAssessment?.blockchain?.tx_hash) {
+    return (
+      <main>
+        <h2>Ledger testbed</h2>
+        <p>No transaction receipt is available for this assessment.</p>
+        <button onClick={() => setIsVerifierModalOpen(true)}>Open evidence verifier</button>
+        <EvidenceVerifierModal isOpen={isVerifierModalOpen} onClose={() => setIsVerifierModalOpen(false)}
+          defaultDigest={currentAssessment?.blockchain?.keccak256_digest} backendBase={backendBase} />
+      </main>
+    );
+  }
   return (
     <main
       style={{
@@ -404,7 +415,7 @@ export const BlockchainPanel: React.FC<BlockchainPanelProps> = ({
                   letterSpacing: "1px"
                 }}
               >
-                IEEE ClimateChain Edition
+                Deterministic Evidence Edition
               </span>
               <span
                 style={{
@@ -439,7 +450,7 @@ export const BlockchainPanel: React.FC<BlockchainPanelProps> = ({
                 marginTop: "4px"
               }}
             >
-              EVM Cryptographic Protocol & Deterministic Testbed (40/40 Hardhat tests passing) with live RFC-8785 Keccak-256 evidence hashing and IPFS Pinata CID anchoring.
+              EVM Cryptographic Protocol & Deterministic Testbed (40/40 Hardhat tests passing) with AEGIS Canonical Sorted JSON Keccak-256 evidence hashing and optional IPFS Pinata CID pinning.
             </p>
           </div>
         </div>
@@ -820,7 +831,7 @@ export const BlockchainPanel: React.FC<BlockchainPanelProps> = ({
                 rel="noopener noreferrer"
                 style={{ color: "#FFB800", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px" }}
               >
-                {bcMeta.ipfs_cid.substring(0, 26)}...
+                {bcMeta.ipfs_cid ? bcMeta.ipfs_cid.substring(0, 26) + "..." : "Unavailable"}
                 <ExternalLink size={12} />
               </a>
               <button
@@ -941,7 +952,7 @@ export const BlockchainPanel: React.FC<BlockchainPanelProps> = ({
                   border: "1px solid var(--color-primary)"
                 }}
               >
-                Track 4: Verifiable Environmental Evidence (RFC-8785 Keccak-256)
+                Verifiable Environmental Evidence (Keccak-256 Sorted JSON)
               </span>
             </div>
             <p style={{ fontSize: "12px", color: "var(--color-text-secondary)", marginTop: "4px" }}>
@@ -1389,7 +1400,7 @@ export const BlockchainPanel: React.FC<BlockchainPanelProps> = ({
       <EvidenceVerifierModal
         isOpen={isVerifierModalOpen}
         onClose={() => setIsVerifierModalOpen(false)}
-        defaultDigest={bcMeta.keccak256_digest || "0x4eaa871ecae3e76b9cf322237676e7c95f16b1433ae68c4b159089eeec18d0b4"}
+        defaultDigest={currentAssessment?.blockchain?.keccak256_digest}
         backendBase={backendBase}
       />
     </main>
