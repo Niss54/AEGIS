@@ -10,6 +10,7 @@ COPY mcp_hub/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY mcp_hub /app/mcp_hub
+COPY backend/app/constrained_water_accounting.py /app/backend/app/constrained_water_accounting.py
 
 ENV PYTHONPATH=/app
 EXPOSE 8001
