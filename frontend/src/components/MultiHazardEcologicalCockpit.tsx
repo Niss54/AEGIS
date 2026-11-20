@@ -175,23 +175,11 @@ export function MultiHazardEcologicalCockpit({ backendBase }: MultiHazardEcologi
   const [mrvCanopy, setMrvCanopy] = useState<number>(0.85);
   const [mrvWallet, setMrvWallet] = useState<string>("0x71C8364860D4e0223E4c38AcEbA218175f78235C");
   const [mrvLoading, setMrvLoading] = useState<boolean>(false);
-  const [mrvResult, setMrvResult] = useState<any>({
-    project_name: "Mithi Estuary Mangrove Sponge Project",
-    biome_type: "MANGROVE_SPONGE",
-    project_area_ha: 120.0,
-    delta_ndvi: 0.20,
-    biome_kappa: 14.2,
-    delta_biomass_dry_tons: 289.68,
-    sequestered_co2e_tons: 1062.16,
-    mintable_tokens: 1062.16,
-    cryptographic_proof_hash: "0x8fa13d4b67e2a901fbc34d89a234e789bc109f87c6e54d32a1098b76e54a3210",
-    polygon_amoy_tx_hash: "0x4b7891cf23098ea456123490fdc89a7b654310e987cba123456789abcdef0123",
-    ipfs_metadata_cid: "bafybeipanda8fa13d4b67e2a901fbc34d89a234e789mrvv1",
-    verification_tier: "TIER_1_SENTINEL_2_ALGORITHMIC_PROOF"
-  });
+  const [mrvResult, setMrvResult] = useState<any>({});
+  const [mrvError, setMrvError] = useState("");
 
   const handleVerifyCarbonMRV = async () => {
-    setMrvLoading(true);
+    setMrvLoading(true); setMrvError(""); setMrvResult({});
     try {
       const res = await fetch(`${backendBase}/api/v1/carbon/mrv/verify`, {
         method: "POST",
@@ -210,25 +198,7 @@ export function MultiHazardEcologicalCockpit({ backendBase }: MultiHazardEcologi
       const data = await res.json();
       setMrvResult(data);
     } catch (e) {
-      console.warn("Using local fallback Panda MRV verification (HTTP 429 / Offline):", e);
-      const deltaNdvi = Math.max(0, mrvCurrentNdvi - mrvBaselineNdvi);
-      const biomeKappa = 14.2;
-      const biomassDryTons = Number((120.0 * deltaNdvi * biomeKappa).toFixed(2));
-      const sequesteredCo2e = Number((biomassDryTons * 0.47 * 3.67).toFixed(2));
-      setMrvResult({
-        project_name: mrvProjectId.replace("prj_", "").toUpperCase() + " Restoration",
-        biome_type: "MANGROVE_SPONGE",
-        project_area_ha: 120.0,
-        delta_ndvi: Number(deltaNdvi.toFixed(3)),
-        biome_kappa: biomeKappa,
-        delta_biomass_dry_tons: biomassDryTons,
-        sequestered_co2e_tons: sequesteredCo2e,
-        mintable_tokens: sequesteredCo2e,
-        cryptographic_proof_hash: "0x8fa13d4b67e2a901fbc34d89a234e789bc109f87c6e54d32a1098b76e54a3210",
-        polygon_amoy_tx_hash: "0x4b7891cf23098ea456123490fdc89a7b654310e987cba123456789abcdef0123",
-        ipfs_metadata_cid: "bafybeipanda8fa13d4b67e2a901fbc34d89a234e789mrvv1",
-        verification_tier: "TIER_1_SENTINEL_2_ALGORITHMIC_PROOF (Offline Autonomous)"
-      });
+      setMrvError(e instanceof Error ? `Calculation unavailable: ${e.message}. No result was generated.` : "Calculation unavailable. No result was generated.");
     } finally {
       setMrvLoading(false);
     }
@@ -331,7 +301,7 @@ export function MultiHazardEcologicalCockpit({ backendBase }: MultiHazardEcologi
               Multi-Hazard Landslide, HydroMT Hydrography &amp; Ecological Intelligence
             </h2>
             <p style={{ fontSize: "0.8rem", color: "var(--color-text-muted)", margin: "4px 0 0 0" }}>
-              Synthesized from SailabAlert, Deltares HydroMT, Panda Protocol, and Google Cloud Rapid Agent Hackathon Winner Sentinel Flood-Watch.
+              Synthesized from SailabAlert, Deltares HydroMT, Panda Protocol, and Sentinel Flood-Watch.
             </p>
           </div>
 
@@ -855,17 +825,19 @@ export function MultiHazardEcologicalCockpit({ backendBase }: MultiHazardEcologi
               style={{ marginTop: "8px", justifyContent: "center", padding: "10px", background: "linear-gradient(135deg, #059669, #10B981)" }}
             >
               {mrvLoading ? <RefreshCw size={14} className="animate-spin" /> : <FileCheck2 size={14} />}
-              <span>{mrvLoading ? "Verifying Satellite Rasters..." : "Verify Satellite Biomass & Mint Proofs"}</span>
+              <span>{mrvLoading ? "Calculating simulation..." : "Calculate unverified biomass estimate"}</span>
             </button>
           </div>
 
           {/* Right Proof Card */}
           <div className="glass-card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>Algorithmic MRV Verification Receipt</div>
-              <span className="cyber-badge" style={{ color: "#34D399" }}>POLYGON AMOY CERTIFIED</span>
+              <div style={{ fontSize: "0.75rem", color: "var(--color-text-muted)" }}>Unverified biomass scenario</div>
+              <span className="cyber-badge" style={{ color: "#34D399" }}>NOT CERTIFIED</span>
             </div>
 
+            {mrvError && <p role="alert">{mrvError}</p>}
+            {!mrvResult.verified_at && <p>No calculation result. Use Forest Evidence for observed satellite analysis.</p>}
             {/* Calculations Banner */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
               <div style={{ background: "rgba(0,0,0,0.3)", padding: "12px", borderRadius: "8px" }}>
@@ -883,7 +855,7 @@ export function MultiHazardEcologicalCockpit({ backendBase }: MultiHazardEcologi
               </div>
 
               <div style={{ background: "rgba(0,0,0,0.3)", padding: "12px", borderRadius: "8px" }}>
-                <div style={{ fontSize: "0.68rem", color: "var(--color-text-secondary)" }}>Sequestered CO2e</div>
+                <div style={{ fontSize: "0.68rem", color: "var(--color-text-secondary)" }}>Modeled CO2e (unverified)</div>
                 <div className="mono" style={{ fontSize: "1.3rem", fontWeight: 700, color: "#34D399", marginTop: "4px" }}>
                   {mrvResult.sequestered_co2e_tons} t
                 </div>
@@ -892,29 +864,29 @@ export function MultiHazardEcologicalCockpit({ backendBase }: MultiHazardEcologi
 
             {/* Invariant Explanation */}
             <div style={{ background: "rgba(52, 211, 153, 0.08)", border: "1px solid rgba(52, 211, 153, 0.25)", borderRadius: "8px", padding: "10px 14px", fontSize: "0.75rem", color: "#A7F3D0" }}>
-              <b>Stoichiometric Invariant:</b> ΔBiomass × (44 / 12) = {mrvResult.delta_biomass_dry_tons} × 3.6667 = <b>{mrvResult.sequestered_co2e_tons} tCO2e</b> Nature-Based Carbon Tokens Mintable.
+              <b>Stoichiometric Invariant:</b> ΔBiomass × (44 / 12) = {mrvResult.delta_biomass_dry_tons} × 3.6667 = <b>{mrvResult.sequestered_co2e_tons} tCO2e</b> Modeled estimate only. No credits minted.
             </div>
 
             {/* Cryptographic Hashes */}
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               <div>
-                <div style={{ fontSize: "0.68rem", color: "var(--color-text-muted)" }}>Keccak-256 Verification Proof Hash:</div>
+                <div style={{ fontSize: "0.68rem", color: "var(--color-text-muted)" }}>Local SHA-256 simulation digest (not an attestation):</div>
                 <div className="mono" style={{ fontSize: "0.7rem", color: "#E2E8F0", wordBreak: "break-all", background: "rgba(0,0,0,0.4)", padding: "6px 8px", borderRadius: "4px" }}>
                   {mrvResult.cryptographic_proof_hash}
                 </div>
               </div>
 
               <div>
-                <div style={{ fontSize: "0.68rem", color: "var(--color-text-muted)" }}>Polygon Amoy On-Chain Mint Tx:</div>
+                <div style={{ fontSize: "0.68rem", color: "var(--color-text-muted)" }}>Transaction status:</div>
                 <div className="mono" style={{ fontSize: "0.7rem", color: "#38BDF8", wordBreak: "break-all", background: "rgba(0,0,0,0.4)", padding: "6px 8px", borderRadius: "4px" }}>
-                  {mrvResult.polygon_amoy_tx_hash}
+                  {mrvResult.polygon_amoy_tx_hash || "Not submitted (simulation)"}
                 </div>
               </div>
 
               <div>
                 <div style={{ fontSize: "0.68rem", color: "var(--color-text-muted)" }}>IPFS CIDv1 Metadata URI:</div>
                 <div className="mono" style={{ fontSize: "0.7rem", color: "#A78BFA", wordBreak: "break-all", background: "rgba(0,0,0,0.4)", padding: "6px 8px", borderRadius: "4px" }}>
-                  ipfs://{mrvResult.ipfs_metadata_cid}
+                  {mrvResult.ipfs_metadata_cid || "Not uploaded (simulation)"}
                 </div>
               </div>
             </div>
