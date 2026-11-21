@@ -3,6 +3,7 @@ MCP Hub Tool Registry
 Catalogs tools with JSON-RPC compliant schemas for dynamic agent discovery.
 """
 from typing import Dict, Any
+from mcp_hub.water import CompareWaterPlans
 
 TOOLS_REGISTRY: Dict[str, Dict[str, Any]] = {
     "fetch_weather_vectors": {
@@ -20,7 +21,7 @@ TOOLS_REGISTRY: Dict[str, Dict[str, Any]] = {
     },
     "run_flood_classifier": {
         "name": "run_flood_classifier",
-        "description": "Applies locally trained XGBoost model against feature matrix to compute localized flash flood probability score [0.0 - 1.0].",
+        "description": "Applies scikit-learn GradientBoostingClassifier trained on IMD disaster centroids (with deterministic hydrology fallback when artifact unavailable) to compute flash flood probability [0.0 - 1.0].",
         "parameters": {
             "type": "object",
             "properties": {
@@ -688,81 +689,6 @@ TOOLS_REGISTRY: Dict[str, Dict[str, Any]] = {
         },
         "target_agent": "quality-gate-controller"
     },
-    "evaluate_screenplay_timing_budget": {
-        "name": "evaluate_screenplay_timing_budget",
-        "description": "Evaluates video demo screenplay act timings against Phase 24 governing invariant: Delta_t = 30s + 60s + 60s + 30s = 180s.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "act1_crisis_s": {"type": "number", "description": "Act 1 duration (The Crisis)", "default": 30.0},
-                "act2_ui_s": {"type": "number", "description": "Act 2 duration (Cockpit UI & Live Multi-Agent Cascade)", "default": 60.0},
-                "act3_cloud_s": {"type": "number", "description": "Act 3 duration (Google Cloud Tech Alignment & MCP)", "default": 60.0},
-                "act4_roi_s": {"type": "number", "description": "Act 4 duration (JAPAC ROI & IEEE ClimateChain Global Demonstration)", "default": 30.0}
-            },
-            "required": ["act1_crisis_s", "act2_ui_s", "act3_cloud_s", "act4_roi_s"]
-        },
-        "target_agent": "screenplay-controller"
-    },
-    "audit_demo_script_screenplay": {
-        "name": "audit_demo_script_screenplay",
-        "description": "Statically parses docs/DEMO_SCRIPT.md to verify Act structure, Google Cloud keywords, word count, and speech pacing.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "script_path": {"type": "string", "description": "Optional custom DEMO_SCRIPT.md path", "default": ""}
-            },
-            "required": []
-        },
-        "target_agent": "screenplay-controller"
-    },
-    "get_teleprompter_cue_sheet": {
-        "name": "get_teleprompter_cue_sheet",
-        "description": "Returns structured teleprompter cues with visual anchors, technical keywords, and timestamp ranges.",
-        "parameters": {
-            "type": "object",
-            "properties": {},
-            "required": []
-        },
-        "target_agent": "screenplay-controller"
-    },
-    "evaluate_tam_sam_som_market_opportunity": {
-        "name": "evaluate_tam_sam_som_market_opportunity",
-        "description": "Evaluates TAM/SAM/SOM market sizing against Phase 25 governing invariant: TAM = $12.8B, SAM = $3.2B, SOM = $480M.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "tam_usd_b": {"type": "number", "description": "Total Addressable Market in billions USD", "default": 12.8},
-                "sam_usd_b": {"type": "number", "description": "Serviceable Addressable Market in billions USD", "default": 3.2},
-                "som_usd_m": {"type": "number", "description": "Serviceable Obtainable Market in millions USD", "default": 480.0}
-            },
-            "required": ["tam_usd_b", "sam_usd_b", "som_usd_m"]
-        },
-        "target_agent": "finale-strategy-controller"
-    },
-    "audit_pitch_deck_slides": {
-        "name": "audit_pitch_deck_slides",
-        "description": "Statically parses docs/PITCH_DECK.md to verify 10 canonical investor slides, Google Cloud differentiators, and IEEE ClimateChain Global Demonstration roadmap.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "deck_path": {"type": "string", "description": "Optional custom PITCH_DECK.md path", "default": ""}
-            },
-            "required": []
-        },
-        "target_agent": "finale-strategy-controller"
-    },
-    "get_singapore_grand_finale_playbook": {
-        "name": "get_singapore_grand_finale_playbook",
-        "description": "Returns structured 48-Hour Live Demo Execution Playbook for the IEEE ClimateChain Global Demonstration stage.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "event_name": {"type": "string", "description": "Target championship event name", "default": "IEEE ClimateChain 2026 Global Final"}
-            },
-            "required": []
-        },
-        "target_agent": "finale-strategy-controller"
-    },
     "predict_compound_landslide_flood_hazard": {
         "name": "predict_compound_landslide_flood_hazard",
         "description": "Evaluates Compound Flood & Landslide Susceptibility Index (CFLSI) coupling rainfall, river level, soil saturation, and DEM slope gradient, returning trilingual public safety guidance in English, Urdu (اردو), and Hindi (देवनागरी).",
@@ -831,3 +757,16 @@ TOOLS_REGISTRY: Dict[str, Dict[str, Any]] = {
 
 
 
+
+TOOLS_REGISTRY["compare_water_plans"] = {
+    "name": "compare_water_plans",
+    "description": "Compare 2–8 named pump schedules on the same 24-hour demand, grid and tank policy. Returns eligible savings in grams, first constraint violation and end-of-day water debt. Recommendations use unrounded carbon scores and retain ties.",
+    "parameters": CompareWaterPlans.model_json_schema(),
+    "target_agent": "water-accounting",
+}
+
+# Keep legacy tool names discoverable, with explicit fail-closed capability status.
+for _disabled_action in ('anchor_risk_on_chain', 'store_on_ipfs', 'anchor_assessment_to_ledger',
+                         'settle_parametric_bond', 'evaluate_cfmc_mitigation_reward'):
+    if _disabled_action in TOOLS_REGISTRY:
+        TOOLS_REGISTRY[_disabled_action]['description'] = 'Unavailable: no source-bound publication or settlement adapter is installed. Calls fail closed.'
