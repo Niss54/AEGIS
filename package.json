@@ -1,13 +1,25 @@
 {
   "name": "aegis-climate",
-  "version": "3.6.6",
-  "description": "AEGIS-CLIMATE: Autonomous Multi-Agent Planetary Risk & Climate Defense Platform",
+  "version": "3.7.0",
+  "description": "Audit satellite evidence and signed climate reviews offline, and compare constrained pump schedules through MCP.",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "engines": { "node": ">=20" },
   "bin": {
     "aegis": "bin/aegis.js",
     "aegis-climate": "bin/aegis.js"
   },
   "files": [
     "bin",
+    "lib",
+    "examples/mcp-client.mjs",
+    "mcp_hub/compare-water-tool.json",
+    "frontend/src/examples/pump-schedules.json",
+    "docs/validation/forest-public-archive-2026-11-24/report.json",
+    "docs/validation/forest-public-archive-2026-11-24/*.png",
+    "docs/DEVELOPER_QUICKSTART.md",
+    "backend/app/forest_engine/LICENSE",
+    "NOTICES.md",
     "README.md",
     "LICENSE"
   ],
@@ -17,13 +29,15 @@
     "build": "npm --prefix frontend run build",
     "preview": "npm --prefix frontend run preview",
     "install:all": "npm --prefix frontend install",
-    "cli": "node bin/aegis.js"
+    "cli": "node bin/aegis.js",
+    "test": "node --test tests/npm-evidence.test.cjs",
+    "test:pack": "node scripts/test-npm-package.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.64.1"
   },
   "author": "Nishant Maurya",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Niss54/AEGIS.git"
