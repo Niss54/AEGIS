@@ -26,10 +26,18 @@ logging.basicConfig(level=logging.ERROR, stream=sys.stderr)
 logger = logging.getLogger("aegis.mcp_stdio")
 
 
-def handle_rpc_message(msg: Dict[str, Any]) -> Dict[str, Any]:
+def handle_rpc_message(msg: Dict[str, Any]) -> Dict[str, Any] | None:
+    if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid request"}}
+    if "id" not in msg:
+        return None
     req_id = msg.get("id")
     method = msg.get("method", "")
     params = msg.get("params", {})
+    if not isinstance(params, dict):
+        return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "Expected object parameters"}}
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
 
     # 1. MCP initialize handshake
     if method == "initialize":
@@ -126,6 +134,8 @@ def main():
         try:
             msg = json.loads(line)
             response = handle_rpc_message(msg)
+            if response is None:
+                continue
             sys.stdout.write(json.dumps(response) + "\n")
             sys.stdout.flush()
         except Exception as e:
