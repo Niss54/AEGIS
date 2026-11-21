@@ -1,0 +1,113 @@
+{
+  "name": "compare_water_plans",
+  "description": "Compare 2–8 named pump schedules on the same 24-hour demand, grid and tank policy. Returns eligible savings in grams, first constraint violation and end-of-day water debt. Recommendations use unrounded carbon scores and retain ties.",
+  "inputSchema": {
+    "$defs": {
+      "PumpSchedule": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "pumped_litres": {
+            "items": {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            "maxItems": 24,
+            "minItems": 24,
+            "title": "Pumped Litres",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "pumped_litres"
+        ],
+        "title": "PumpSchedule",
+        "type": "object"
+      },
+      "WaterPolicy": {
+        "description": "Reservoir and pumping station physical constraints.",
+        "properties": {
+          "initial_m3": {
+            "default": 12000.0,
+            "title": "Initial M3",
+            "type": "number"
+          },
+          "reserve_m3": {
+            "default": 5000.0,
+            "title": "Reserve M3",
+            "type": "number"
+          },
+          "capacity_m3": {
+            "default": 24000.0,
+            "title": "Capacity M3",
+            "type": "number"
+          },
+          "pump_max_m3": {
+            "default": 6000.0,
+            "title": "Pump Max M3",
+            "type": "number"
+          },
+          "energy_wh_per_m3": {
+            "default": 350.0,
+            "title": "Energy Wh Per M3",
+            "type": "number"
+          }
+        },
+        "title": "WaterPolicy",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "demand_litres": {
+        "items": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "maxItems": 24,
+        "minItems": 24,
+        "title": "Demand Litres",
+        "type": "array"
+      },
+      "grid_intensity_gco2_kwh": {
+        "items": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        "maxItems": 24,
+        "minItems": 24,
+        "title": "Grid Intensity Gco2 Kwh",
+        "type": "array"
+      },
+      "schedules": {
+        "items": {
+          "$ref": "#/$defs/PumpSchedule"
+        },
+        "maxItems": 8,
+        "minItems": 2,
+        "title": "Schedules",
+        "type": "array"
+      },
+      "policy": {
+        "$ref": "#/$defs/WaterPolicy"
+      }
+    },
+    "required": [
+      "demand_litres",
+      "grid_intensity_gco2_kwh",
+      "schedules"
+    ],
+    "title": "CompareWaterPlans",
+    "type": "object"
+  }
+}

@@ -43,14 +43,14 @@ class JsonRpcRequest(BaseModel):
     jsonrpc: str = "2.0"
     method: str = Field(..., description="Tool name or MCP protocol method (initialize, tools/list, tools/call)")
     params: Dict[str, Any] = Field(default_factory=dict, description="Parameters matching tool schema")
-    id: Optional[str] = "req-1"
+    id: str | int | None = "req-1"
 
 
 class JsonRpcResponse(BaseModel):
     jsonrpc: str = "2.0"
     result: Optional[Any] = None
     error: Optional[Dict[str, Any]] = None
-    id: Optional[str] = None
+    id: str | int | None = None
 
 
 @router.get("/mcp/health")
@@ -84,6 +84,12 @@ async def list_tools_get():
 
 def execute_tool_logic(tool_name: str, params: Dict[str, Any]) -> Dict[str, Any]:
     """Core execution engine for registered climate risk tools."""
+    if tool_name == "compare_water_plans":
+        from mcp_hub.water import compare_water_plans
+        return compare_water_plans(params)
+    if tool_name in {'anchor_risk_on_chain','store_on_ipfs','anchor_assessment_to_ledger',
+                     'settle_parametric_bond','evaluate_cfmc_mitigation_reward'}:
+        raise ValueError('ACTION_NOT_AUTHORIZED: no source-bound publication or settlement adapter is installed')
     if tool_name == "fetch_weather_vectors":
         lat = float(params.get("lat", 19.0760))
         lon = float(params.get("lon", 72.8777))
@@ -335,7 +341,9 @@ def execute_tool_logic(tool_name: str, params: Dict[str, Any]) -> Dict[str, Any]
         bonds = chain_client.get_bonds(lat, lon)
         return {
             "bonds_checked": len(bonds),
-            "triggered": score_bps >= 6500,
+            "triggered": False,
+            "modeled_threshold_met": score_bps >= 6500,
+            "data_mode": "modeled", "settlement_eligible": False,
             "assessment_id": assessment_id,
             "bonds": bonds
         }
@@ -345,8 +353,10 @@ def execute_tool_logic(tool_name: str, params: Dict[str, Any]) -> Dict[str, Any]
         dem_depth = float(params.get("dem_depth_cm", 0.0))
         eligible = (risk_score >= 0.65 and dem_depth < 20.0)
         return {
-            "eligible": eligible,
-            "reward_amount": 100 if eligible else 0,
+            "eligible": False,
+            "modeled_threshold_met": eligible,
+            "data_mode": "modeled", "settlement_eligible": False,
+            "reward_amount": 0,
             "symbol": "CFMC"
         }
 
@@ -681,40 +691,6 @@ def execute_tool_logic(tool_name: str, params: Dict[str, Any]) -> Dict[str, Any]
         from backend.app.quality_gate import quality_gate_controller
         return quality_gate_controller.get_quality_diagnostics()
 
-    elif tool_name == "evaluate_screenplay_timing_budget":
-        from backend.app.screenplay import evaluate_screenplay_timing_budget
-        a1 = float(params.get("act1_crisis_s", 30.0))
-        a2 = float(params.get("act2_ui_s", 60.0))
-        a3 = float(params.get("act3_cloud_s", 60.0))
-        a4 = float(params.get("act4_roi_s", 30.0))
-        return evaluate_screenplay_timing_budget(act1_crisis_s=a1, act2_ui_s=a2, act3_cloud_s=a3, act4_roi_s=a4).model_dump()
-
-    elif tool_name == "audit_demo_script_screenplay":
-        from backend.app.screenplay import parse_and_validate_demo_script
-        s_path = params.get("script_path") or None
-        return parse_and_validate_demo_script(script_path=s_path)
-
-    elif tool_name == "get_teleprompter_cue_sheet":
-        from backend.app.screenplay import generate_teleprompter_cue_sheet
-        return generate_teleprompter_cue_sheet()
-
-    elif tool_name == "evaluate_tam_sam_som_market_opportunity":
-        from backend.app.finale_strategy import evaluate_tam_sam_som_market_opportunity
-        t_b = float(params.get("tam_usd_b", 12.8))
-        s_b = float(params.get("sam_usd_b", 3.2))
-        s_m = float(params.get("som_usd_m", 480.0))
-        return evaluate_tam_sam_som_market_opportunity(tam_usd_b=t_b, sam_usd_b=s_b, som_usd_m=s_m).model_dump()
-
-    elif tool_name == "audit_pitch_deck_slides":
-        from backend.app.finale_strategy import audit_pitch_deck_structure
-        d_path = params.get("deck_path") or None
-        return audit_pitch_deck_structure(deck_path=d_path)
-
-    elif tool_name == "get_singapore_grand_finale_playbook":
-        from backend.app.finale_strategy import generate_singapore_grand_finale_playbook
-        e_name = params.get("event_name") or "IEEE ClimateChain 2026 Global Final"
-        return generate_singapore_grand_finale_playbook(event_name=e_name)
-
     elif tool_name == "predict_compound_landslide_flood_hazard":
         from backend.app.sailab_landslide import sailab_engine, LandslidePredictRequest
         req = LandslidePredictRequest(
@@ -774,11 +750,11 @@ def execute_tool_logic(tool_name: str, params: Dict[str, Any]) -> Dict[str, Any]
 
 
 
-@router.post("/mcp/invoke", response_model=JsonRpcResponse)
+@router.post("/mcp/invoke", response_model=JsonRpcResponse, response_model_exclude_none=True)
 async def invoke_tool(rpc: JsonRpcRequest):
     """
     JSON-RPC 2.0 Tool Invocation Endpoint.
-    Fully compliant with the Model Context Protocol (MCP) specification.
+    HTTP JSON-RPC endpoint for the Hub and the npm stdio bridge.
     Supports:
     - 'initialize'
     - 'tools/list' or 'list_tools'
