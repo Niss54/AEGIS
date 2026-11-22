@@ -1,0 +1,7 @@
+# Sentinel-2 analysis; shared with root deployment requirements.
+rasterio>=1.3.9
+pyproj>=3.6.0
+mgrs>=1.4.6
+matplotlib>=3.8.0
+eth-hash[pycryptodome]>=0.5.0
+cryptography>=42.0.0
