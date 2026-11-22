@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://aegis-climate.io/schemas/climate-evidence.v1.schema.json",
   "title": "AEGIS Climate Evidence Bundle v1",
-  "description": "Normative schema for tamper-evident climate risk evidence bundles under IEEE ClimateChain specifications.",
+  "description": "Normative schema for tamper-evident climate risk evidence bundles.",
   "type": "object",
   "required": [
     "schema_version",
