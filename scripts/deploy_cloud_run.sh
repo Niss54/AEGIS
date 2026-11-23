@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # AEGIS-CLIMATE: Google Cloud Run One-Command Deployment Script
-# Built for IEEE ClimateChain 2026 (Track 4)
 # ==============================================================================
 set -euo pipefail
 
