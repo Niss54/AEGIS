@@ -1,6 +1,5 @@
 # ==============================================================================
 # AEGIS-CLIMATE: Google Cloud Run Windows PowerShell Deployment Script
-# Built for IEEE ClimateChain 2026 (Track 4)
 # ==============================================================================
 param(
     [string]$ProjectId = $env:GCP_PROJECT_ID,
