@@ -266,7 +266,8 @@ def test_mrv_provenance_stamping():
     assert len(mrv.sensor_telemetry_digest) == 66  # 0x + 64 hex chars
     assert mrv.evidence_digest.startswith("0x")
     assert len(mrv.evidence_digest) == 66
-    assert mrv.signature_scheme == "Keccak256-RFC8785"
+    assert mrv.signature_scheme == "Keccak256-AEGIS-SortedJSON-v1"
+    assert mrv.metadata["settlement_eligible"] is False
     assert mrv.verification_endpoint == "/api/v2/evidence/verify"
 
 
