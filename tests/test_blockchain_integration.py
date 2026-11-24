@@ -93,18 +93,8 @@ class TestBlockchainEndpoints:
             "location_name": "Mumbai Basin Test"
         }
         res_anchor = client.post("/api/v2/blockchain/anchor", json=payload)
-        assert res_anchor.status_code == 200
-        data = res_anchor.json()
-        assert "assessment_id" in data
-        assert "tx_hash" in data
-        assessment_id = data["assessment_id"]
-
-        # Fetch assessment
-        res_get = client.get(f"/api/v2/blockchain/assessment/{assessment_id}")
-        assert res_get.status_code == 200
-        ass_data = res_get.json()
-        assert ass_data["assessment_id"] == assessment_id
-        assert ass_data["risk_tier"] == "CRITICAL"
+        assert res_anchor.status_code == 409
+        assert 'ACTION_NOT_AUTHORIZED' in res_anchor.json()['detail']
 
     def test_disaster_bonds_list(self):
         """Verify parametric disaster bonds listing."""
@@ -127,8 +117,8 @@ class TestBlockchainEndpoints:
             "amount": 20,
             "reason": "Scope 1 Inundation Carbon Offset"
         })
-        assert res_retire.status_code == 200
-        assert res_retire.json()["status"] == "retired"
+        assert res_retire.status_code == 409
+        assert 'ACTION_NOT_AUTHORIZED' in res_retire.json()['detail']
 
 
 class TestEvidenceVerificationAndTamperDetection:
@@ -174,7 +164,7 @@ class TestEvidenceVerificationAndTamperDetection:
         assert "TAMPER DETECTED" in verif_res["message"]
 
     def test_v2_analyze_pipeline_with_chain(self):
-        """Verify POST /api/v2/analyze executes multi-agent cascade and on-chain anchoring."""
+        """Verify POST /api/v2/analyze executes multi-agent cascade without on-chain anchoring."""
         res = client.post("/api/v2/analyze", json={
             "lat": 19.0728,
             "lon": 72.8797,
@@ -193,9 +183,13 @@ class TestEvidenceVerificationAndTamperDetection:
         # Check v2 blockchain metadata
         assert "blockchain" in data
         bc = data["blockchain"]
-        assert bc["version"] == "v2.0.0"
+        assert bc["status"] == "NOT_SUBMITTED"
+        assert not bc["transaction_confirmed"]
         assert "tx_hash" in bc
         assert "assessment_id" in bc
         assert "ipfs_cid" in bc
         assert "evidence_digest" in bc
-        assert bc["bond_status"]["notified"] is True
+        assert bc["bond_status"]["notified"] is False
+        assert bc["tx_hash"] is None
+        assert bc["ipfs_cid"] is None
+        assert not data["settlement_eligible"]
