@@ -93,7 +93,7 @@ Across urban South Asia and vulnerable global deltas, catastrophic meteorologica
 2. **Municipal Treasuries & Parametric Underwriters:** Blocked from releasing immediate emergency liquidity because claims lack independent cryptographic proof and tamper-detection.
 3. **Vulnerable Citizens & Transit Operators:** Trapped in drowning arterial corridors without real-time vernacular warnings in their local language.
 
----
+
 
 ### ⚖️ Before vs. After AEGIS-CLIMATE
 
