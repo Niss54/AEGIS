@@ -45,11 +45,7 @@ def test_mcp_tools_call_anchor_risk_on_chain():
         "id": "call-anchor-1"
     })
     assert resp.status_code == 200
-    data = resp.json()["result"]["data"]
-    assert data["status"] == "anchored"
-    assert "assessment_id" in data
-    assert "tx_hash" in data
-    assert "polygonscan.com" in data["explorer_url"]
+    assert 'ACTION_NOT_AUTHORIZED' in resp.json()['error']['message']
 
 
 def test_mcp_tools_call_store_on_ipfs():
@@ -66,10 +62,7 @@ def test_mcp_tools_call_store_on_ipfs():
         "id": "call-ipfs-1"
     })
     assert resp.status_code == 200
-    data = resp.json()["result"]["data"]
-    assert data["stored"] is True
-    assert "cid" in data
-    assert data["cid"].startswith("bafybeig")
+    assert 'ACTION_NOT_AUTHORIZED' in resp.json()['error']['message']
 
 
 def test_mcp_tools_call_check_bond_trigger():
@@ -90,7 +83,9 @@ def test_mcp_tools_call_check_bond_trigger():
     })
     assert resp.status_code == 200
     data = resp.json()["result"]["data"]
-    assert data["triggered"] is True
+    assert data["triggered"] is False
+    assert data["modeled_threshold_met"] is True
+    assert data["settlement_eligible"] is False
     assert data["bonds_checked"] >= 1
 
 
@@ -110,6 +105,14 @@ def test_mcp_tools_call_check_cfmc_eligibility():
     })
     assert resp.status_code == 200
     data = resp.json()["result"]["data"]
-    assert data["eligible"] is True
-    assert data["reward_amount"] == 100
+    assert data["eligible"] is False
+    assert data["modeled_threshold_met"] is True
+    assert data["reward_amount"] == 0
     assert data["symbol"] == "CFMC"
+
+
+def test_direct_and_standard_mcp_calls_cannot_bypass_action_gates():
+    for name in ['anchor_assessment_to_ledger','settle_parametric_bond','evaluate_cfmc_mitigation_reward']:
+        for method,params in [(name,{}),('tools/call',{'name':name,'arguments':{}})]:
+            response=client.post('/mcp/invoke',json={'jsonrpc':'2.0','id':'rejected-action','method':method,'params':params})
+            assert 'ACTION_NOT_AUTHORIZED' in response.json()['error']['message']
