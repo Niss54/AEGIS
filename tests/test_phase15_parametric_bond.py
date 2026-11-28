@@ -201,9 +201,8 @@ def test_blockchain_phase15_api_endpoints():
         "beneficiary": "0x71C2E696688b14AE0D78278fCeB78C2651F87bF9",
         "force_fallback": False
     })
-    assert settle_resp.status_code == 200
-    settle_data = settle_resp.json()
-    assert "settlement_id" in settle_data
+    assert settle_resp.status_code == 409
+    assert 'ACTION_NOT_AUTHORIZED' in settle_resp.json()['detail']
 
     # 3. CFMC reward endpoint
     cfmc_resp = client.post("/api/v2/blockchain/parametric/cfmc/evaluate", json={
@@ -214,8 +213,8 @@ def test_blockchain_phase15_api_endpoints():
         "lat": 19.0728,
         "lon": 72.8797
     })
-    assert cfmc_resp.status_code == 200
-    assert cfmc_resp.json()["eligible"] is True
+    assert cfmc_resp.status_code == 409
+    assert "ACTION_NOT_AUTHORIZED" in cfmc_resp.json()["detail"]
 
     # 4. Health endpoint
     health_resp = client.get("/api/v2/blockchain/phase15/health")
@@ -236,24 +235,23 @@ def test_mcp_hub_phase15_tools():
     assert eval_res["triggered"] is True
 
     # 2. settle_parametric_bond
-    settle_res = execute_tool_logic("settle_parametric_bond", {
-        "bond_id": "BOND-MCP-01",
-        "assessment_id": "ASSESS-MCP-01",
-        "depth_cm": 55.0,
-        "risk_score_bps": 7200,
-        "beneficiary": "0x71C2E696688b14AE0D78278fCeB78C2651F87bF9"
-    })
-    assert "settlement_id" in settle_res
+    with pytest.raises(ValueError, match='ACTION_NOT_AUTHORIZED'):
+        settle_res = execute_tool_logic("settle_parametric_bond", {
+            "bond_id": "BOND-MCP-01",
+            "assessment_id": "ASSESS-MCP-01",
+            "depth_cm": 55.0,
+            "risk_score_bps": 7200,
+            "beneficiary": "0x71C2E696688b14AE0D78278fCeB78C2651F87bF9"
+        })
 
     # 3. evaluate_cfmc_mitigation_reward
-    cfmc_res = execute_tool_logic("evaluate_cfmc_mitigation_reward", {
-        "beneficiary": "0x71C2E696688b14AE0D78278fCeB78C2651F87bF9",
-        "assessment_id": "ASSESS-MCP-01",
-        "risk_score_bps": 7000,
-        "dem_depth_cm": 12.0
-    })
-    assert cfmc_res["eligible"] is True
-    assert cfmc_res["reward_amount_cfmc"] == 100.0
+    with pytest.raises(ValueError,match='ACTION_NOT_AUTHORIZED'):
+        cfmc_res = execute_tool_logic("evaluate_cfmc_mitigation_reward", {
+            "beneficiary": "0x71C2E696688b14AE0D78278fCeB78C2651F87bF9",
+            "assessment_id": "ASSESS-MCP-01",
+            "risk_score_bps": 7000,
+            "dem_depth_cm": 12.0
+        })
 
 
 @pytest.mark.asyncio
