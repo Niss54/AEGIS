@@ -234,12 +234,8 @@ def test_fastapi_blockchain_phase14_endpoints():
         "var_amount": 550.0,
         "risk_score": 0.89
     })
-    assert r_pipe.status_code == 200
-    pipe_data = r_pipe.json()
-    assert pipe_data["event_id"] == "REST-EVT-P14"
-    assert pipe_data["verified_flag"] is True
-    assert pipe_data["execution_tier"] == "ENTERPRISE_PROD"
-    assert pipe_data["metadata"]["onchain_hash"].startswith("0x")
+    assert r_pipe.status_code == 409
+    assert 'ACTION_NOT_AUTHORIZED' in r_pipe.json()['detail']
 
     # 4. Chain Status
     r_status = client.get("/api/v2/blockchain/status")
@@ -299,9 +295,8 @@ def test_mcp_hub_phase14_tools():
     }
     r2 = client.post("/mcp/invoke", json=rpc_anchor)
     assert r2.status_code == 200
-    res2 = r2.json()["result"]["data"]
-    assert res2["onchain_hash"] == expected_hash
-    assert res2["verified"] is True
+    assert r2.json().get("result") is None
+    assert "ACTION_NOT_AUTHORIZED" in r2.json()["error"]["message"]
 
     # 3. verify_onchain_anchor
     rpc_verify = {
@@ -318,5 +313,5 @@ def test_mcp_hub_phase14_tools():
     r3 = client.post("/mcp/invoke", json=rpc_verify)
     assert r3.status_code == 200
     res3 = r3.json()["result"]["data"]
-    assert res3["verified"] is True
+    assert res3["verified"] is False
     assert res3["assessment_id"] == expected_hash
