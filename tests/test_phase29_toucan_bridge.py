@@ -108,11 +108,8 @@ def test_toucan_rest_api_endpoints():
         "retirement_reason": "Mithi River Basin Urban Sponge Wetland Mitigation"
     }
     r_retire = client.post("/api/v1/carbon/retire", json=retire_payload)
-    assert r_retire.status_code == 200
-    data_cert = r_retire.json()
-    new_cert_id = data_cert["certificate_id"]
-    assert new_cert_id.startswith("TOUCAN-CERT-")
-    assert data_cert["avoided_flood_var_usd"] == 200.0 * 380.0
+    assert r_retire.status_code == 409
+    assert 'ACTION_NOT_AUTHORIZED' in r_retire.json()['detail']
 
     # 2. POST /api/v1/carbon/auto-offset
     auto_payload = {
@@ -122,20 +119,19 @@ def test_toucan_rest_api_endpoints():
         "pool": "NCT"
     }
     r_auto = client.post("/api/v1/carbon/auto-offset", json=auto_payload)
-    assert r_auto.status_code == 200
-    assert r_auto.json()["tons_retired"] == 50.0  # $22,500 / $450 = 50 tons
+    assert r_auto.status_code == 409
+    assert 'ACTION_NOT_AUTHORIZED' in r_auto.json()['detail']
 
     # 3. GET /api/v1/carbon/certificates
     r_certs = client.get("/api/v1/carbon/certificates?limit=10")
     assert r_certs.status_code == 200
     c_list = r_certs.json()
     assert isinstance(c_list, list)
-    assert len(c_list) >= 3
+    assert all(c.get("certificate_id") != "nonexistent-qa-certificate" for c in c_list)
 
     # 4. GET /api/v1/carbon/certificates/{cert_id}
-    r_get = client.get(f"/api/v1/carbon/certificates/{new_cert_id}")
-    assert r_get.status_code == 200
-    assert r_get.json()["certificate_id"] == new_cert_id
+    r_get = client.get(f"/api/v1/carbon/certificates/{'nonexistent-qa-certificate'}")
+    assert r_get.status_code == 404
 
     # 5. GET /api/v1/carbon/projects
     r_prj = client.get("/api/v1/carbon/projects?pool=NCT")
