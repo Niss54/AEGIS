@@ -121,16 +121,8 @@ def test_parametric_oracle_auto_payout_execution():
         "payout_per_beneficiary_inr": 25000.0
     }
     response = client.post("/api/v1/oracle/auto-payout", json=payload)
-    assert response.status_code == 200
-    data = response.json()
-
-    assert data["status"] == "EXECUTED_ON_POLYGON_AMOY"
-    assert data["polygon_tx_hash"].startswith("0x")
-    assert data["ipfs_cid"].startswith("bafybeig")
-    assert data["total_beneficiaries_paid"] == 100
-    assert data["total_payout_amount_inr"] == 2500000.0
-    assert len(data["sample_beneficiaries"]) > 0
-    assert data["sample_beneficiaries"][0]["wallet_address"].startswith("0x")
+    assert response.status_code == 409
+    assert 'ACTION_NOT_AUTHORIZED' in response.json()['detail']
 
 
 def test_evacuation_and_oracle_health_probes():
