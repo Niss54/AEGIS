@@ -22,7 +22,7 @@ def test_vercel_json_configuration():
     sources = [r["source"] for r in data["rewrites"]]
     assert "/api/v1/(.*)" in sources, "Must proxy /api/v1/ to Cloud Run backend"
     assert "/api/v2/(.*)" in sources, "Must proxy /api/v2/ to Cloud Run backend"
-    assert "/(.*)" in sources, "Must redirect client routes to index.html for SPA"
+    assert "/((?!api/|mcp/).*)" in sources, "Must redirect client routes to index.html for SPA"
     
     assert "headers" in data, "vercel.json must define security and caching headers"
     header_sources = [h["source"] for h in data["headers"]]
