@@ -87,10 +87,8 @@ def test_mrv_cryptographic_proof_generation():
 
     assert proof_hash.startswith("0x")
     assert len(proof_hash) == 66
-    assert tx_hash.startswith("0x")
-    assert len(tx_hash) == 66
-    assert ipfs_cid.startswith("bafybeipanda")
-    assert ipfs_cid.endswith("mrvv1")
+    assert tx_hash is None
+    assert ipfs_cid is None
 
 
 def test_mrv_project_catalog_listing_and_retrieval():
@@ -152,7 +150,7 @@ def test_mrv_rest_api_endpoints():
     data_post_v = r_post_v.json()
     assert data_post_v["delta_ndvi"] == 0.20
     assert data_post_v["beneficiary_wallet"] == "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
-    assert data_post_v["verification_tier"] == "TIER_1_SENTINEL_2_ALGORITHMIC_PROOF"
+    assert data_post_v["verification_tier"] == "UNVERIFIED_SIMULATION"
 
     # Specification
     r_spec = client.get("/api/v1/carbon/mrv/spec")
