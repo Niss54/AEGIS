@@ -80,7 +80,7 @@ def test_rest_api_satellite_ingest():
     })
     assert res.status_code == 200
     data = res.json()
-    assert data["status"] == "success"
+    assert data["status"] == "simulation"
     assert "copernicus_sentinel2" in data
     assert "isro_bhuvan" in data
     assert "google_earth_engine_dem" in data
@@ -97,7 +97,9 @@ def test_rest_api_satellite_multimodal_analysis():
     })
     assert res.status_code == 200
     data = res.json()
-    assert data["status"] == "success"
+    assert data["status"] == "simulation"
+    assert data["data_mode"] == "synthetic"
+    assert data["settlement_eligible"] is False
     assert "gemini_multimodal_analysis" in data
 
 
