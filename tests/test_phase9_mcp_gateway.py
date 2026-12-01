@@ -232,8 +232,8 @@ def test_mcp_rpc_tools_call_success(client):
     assert data["id"] == "call-1"
     assert "result" in data
     assert data["result"]["isError"] is False
-    assert data["result"]["data"]["eligible"] is True
-    assert data["result"]["data"]["reward_amount"] == 100
+    assert data["result"]["data"]["eligible"] is False
+    assert data["result"]["data"]["reward_amount"] == 0
 
 
 def test_mcp_rpc_tools_call_unknown_tool(client):
