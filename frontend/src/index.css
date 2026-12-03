@@ -772,11 +772,34 @@ a:hover {
 }
 
 .app-sidebar-expanded {
-  width: 312px;
+  width: 248px;
 }
 
 .app-sidebar-collapsed {
   width: 68px;
+}
+
+.command-radar-grid {
+  grid-template-columns: 300px minmax(420px, 1fr) 390px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1439px) {
+  .command-radar-grid {
+    grid-template-columns: 265px minmax(360px, 1fr) 340px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .command-radar-grid {
+    grid-template-columns: 1fr;
+    overflow-y: auto !important;
+  }
+  .command-radar-grid > main {
+    min-height: 460px;
+  }
 }
 
 .sidebar-header {

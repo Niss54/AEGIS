@@ -596,6 +596,10 @@ export function App() {
   const [isRateLimited, setIsRateLimited] = useState<boolean>(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [analysisError, setAnalysisError] = useState('');
+  const [customBackendInput, setCustomBackendInput] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    return localStorage.getItem("AEGIS_CUSTOM_API_URL") || "";
+  });
   const [activeLangTab, setActiveLangTab] = useState<"english" | "regional">("english");
   const [wsConnected, setWsConnected] = useState<boolean>(false);
   const [liveSteps, setLiveSteps] = useState<ThoughtStep[]>([]);
@@ -723,6 +727,11 @@ export function App() {
 
     const connect = () => {
       if (!isMounted) return;
+      // Vercel edge rewrites do not proxy WebSocket upgrades; avoid failing wss:// loops there
+      if (typeof window !== "undefined" && window.location.hostname.includes("vercel.app") && !getBackendBase()) {
+        setWsConnected(false);
+        return;
+      }
       try {
         const wsUrl = getWebSocketUrl();
 
@@ -828,6 +837,15 @@ export function App() {
     }
   }, []);
 
+  // Recalculate Leaflet container dimensions when sidebar toggles or view switches back to Command Radar
+  useEffect(() => {
+    if (activeView !== "command" || !mapInstanceRef.current) return;
+    const timer = setTimeout(() => {
+      mapInstanceRef.current?.invalidateSize();
+    }, 240);
+    return () => clearTimeout(timer);
+  }, [activeView, isNavExpanded]);
+
   // Run Analysis Handler
   const runAnalysis = async (
     lat = currentLat,
@@ -877,7 +895,7 @@ export function App() {
         });
       }
 
-      if (!res.ok) {
+      if (!res.ok && (res.status === 404 || res.status === 405 || res.status === 501)) {
         res = await fetch(`${API_BASE}/analyze`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1528,7 +1546,7 @@ export function App() {
                 title="API rate limited (HTTP 429). No risk result is available."
               >
                 <Activity size={12} color="#F59E0B" />
-                <span className="mono" style={{ fontWeight: 600 }}>AUTONOMOUS FALLBACK</span>
+                <span className="mono" style={{ fontWeight: 600 }}>RATE LIMITED (429)</span>
               </div>
             )}
 
@@ -1568,7 +1586,7 @@ export function App() {
       {/* ========================================================
           VIEW 1: LIVE COMMAND RADAR (3-COLUMN COCKPIT)
           ======================================================== */}
-      <div style={{ display: activeView === "command" ? "grid" : "none", gridTemplateColumns: "330px 1fr 440px", flex: 1, minHeight: 0, overflow: "hidden" }}>
+      <div className="command-radar-grid" style={{ display: activeView === "command" ? "grid" : "none" }}>
         
         {/* ======================================================
             COLUMN 1: BHARAT HOTSPOTS & WHAT-IF SIMULATOR
@@ -1769,8 +1787,30 @@ export function App() {
         {/* ======================================================
             COLUMN 2: CENTER INTERACTIVE GIS MAP
             ====================================================== */}
-        <main style={{ position: "relative", display: "flex", flexDirection: "column" }}>
-          {!result?.agent2 && <p role="status" style={{padding:12,color:'#fbbf24'}}>No modeled flood-depth result available.</p>}
+        <main style={{ position: "relative", display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}>
+          {!result?.agent2 && (
+            <p
+              role="status"
+              style={{
+                position: "absolute",
+                top: "16px",
+                right: "16px",
+                zIndex: 900,
+                margin: 0,
+                padding: "8px 12px",
+                borderRadius: "var(--radius-md)",
+                background: "rgba(10, 20, 36, 0.9)",
+                border: "1px solid rgba(251, 191, 36, 0.4)",
+                color: "#fbbf24",
+                fontSize: "0.72rem",
+                fontWeight: 600,
+                backdropFilter: "blur(10px)",
+                maxWidth: "240px"
+              }}
+            >
+              No modeled flood-depth result available.
+            </p>
+          )}
           {/* Map Container */}
           <div ref={mapContainerRef} style={{ flex: 1, width: "100%", height: "100%" }} />
 
@@ -1819,73 +1859,76 @@ export function App() {
           <div
             style={{
               position: "absolute",
-              bottom: "16px",
-              left: "50%",
-              transform: "translateX(-50%)",
+              bottom: "24px",
+              left: "14px",
+              right: "54px",
+              margin: "0 auto",
               zIndex: 900,
               background: "rgba(10, 20, 36, 0.94)",
               backdropFilter: "blur(14px)",
-              padding: "10px 18px",
+              padding: "10px 14px",
               borderRadius: "12px",
               border: "1px solid rgba(14, 154, 167, 0.4)",
               boxShadow: "0 8px 32px rgba(0, 0, 0, 0.5)",
               display: "flex",
+              flexWrap: "wrap",
               alignItems: "center",
-              gap: "14px",
-              width: "calc(100% - 48px)",
+              gap: "8px 12px",
               maxWidth: "620px"
             }}
           >
-            <button
-              onClick={() => setIsScrubberPlaying(!isScrubberPlaying)}
-              style={{
-                background: "var(--color-primary)",
-                border: "none",
-                borderRadius: "8px",
-                width: "32px",
-                height: "32px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                color: "#0A1424",
-                fontWeight: 800
-              }}
-              title={isScrubberPlaying ? "Pause Playback" : "Play 48h Progression"}
-            >
-              {isScrubberPlaying ? <Square size={14} fill="#0A1424" /> : <Play size={14} fill="#0A1424" />}
-            </button>
-            <button
-              onClick={() => {
-                setIsScrubberPlaying(false);
-                setScrubberHour(0);
-              }}
-              style={{
-                background: "rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: "8px",
-                width: "32px",
-                height: "32px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                color: "#FFF"
-              }}
-              title="Reset to T+0h Nowcast"
-            >
-              <RefreshCw size={14} />
-            </button>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+              <button
+                onClick={() => setIsScrubberPlaying(!isScrubberPlaying)}
+                style={{
+                  background: "var(--color-primary)",
+                  border: "none",
+                  borderRadius: "8px",
+                  width: "30px",
+                  height: "30px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  color: "#0A1424",
+                  fontWeight: 800
+                }}
+                title={isScrubberPlaying ? "Pause Playback" : "Play 48h Progression"}
+              >
+                {isScrubberPlaying ? <Square size={13} fill="#0A1424" /> : <Play size={13} fill="#0A1424" />}
+              </button>
+              <button
+                onClick={() => {
+                  setIsScrubberPlaying(false);
+                  setScrubberHour(0);
+                }}
+                style={{
+                  background: "rgba(255,255,255,0.06)",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  borderRadius: "8px",
+                  width: "30px",
+                  height: "30px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  color: "#FFF"
+                }}
+                title="Reset to T+0h Nowcast"
+              >
+                <RefreshCw size={13} />
+              </button>
+            </div>
 
-            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "4px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem" }}>
-                <span className="mono" style={{ color: "var(--color-primary)", fontWeight: 700 }}>
+            <div style={{ flex: "1 1 220px", minWidth: 0, display: "flex", flexDirection: "column", gap: "4px" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "4px 10px", fontSize: "0.7rem" }}>
+                <span className="mono" style={{ color: "var(--color-primary)", fontWeight: 700, whiteSpace: "nowrap" }}>
                   T+{scrubberHour}h {scrubberHour === 0 ? "(Nowcast)" : "(Forecast Sequence)"}
                 </span>
-                <span className="mono" style={{ color: "var(--color-text-secondary)", fontSize: "0.68rem" }}>
-                  Low scenario: <b style={{ color: "#FFF" }}>{Math.round((result?.agent2?.waterlogging_depth_cm ?? 0) * 0.72 * (1 + (scrubberHour / 48) * 0.4))}cm</b> ·
-                  Central scenario: <b style={{ color: "var(--color-watch)" }}>{Math.round((result?.agent2?.waterlogging_depth_cm ?? 0) * (1 + (scrubberHour / 48) * 0.4))}cm</b> ·
-                  High scenario: <b style={{ color: "#D62828" }}>{Math.round((result?.agent2?.waterlogging_depth_cm ?? 0) * 1.45 * (1 + (scrubberHour / 48) * 0.4))}cm</b>
+                <span className="mono" style={{ color: "var(--color-text-secondary)", fontSize: "0.66rem", whiteSpace: "nowrap" }}>
+                  Low: <b style={{ color: "#FFF" }}>{Math.round((result?.agent2?.waterlogging_depth_cm ?? 0) * 0.72 * (1 + (scrubberHour / 48) * 0.4))}cm</b> ·
+                  Central: <b style={{ color: "var(--color-watch)" }}>{Math.round((result?.agent2?.waterlogging_depth_cm ?? 0) * (1 + (scrubberHour / 48) * 0.4))}cm</b> ·
+                  High: <b style={{ color: "#D62828" }}>{Math.round((result?.agent2?.waterlogging_depth_cm ?? 0) * 1.45 * (1 + (scrubberHour / 48) * 0.4))}cm</b>
                 </span>
               </div>
               <input
@@ -1901,11 +1944,11 @@ export function App() {
                   setIsScrubberPlaying(false);
                   setScrubberHour(Number(e.target.value));
                 }}
-                style={{ width: "100%", accentColor: "var(--color-primary)", height: "24px", cursor: "pointer" }}
+                style={{ width: "100%", accentColor: "var(--color-primary)", height: "20px", cursor: "pointer" }}
               />
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize: "0.65rem", color: "var(--color-text-muted)" }} className="mono">
+            <div style={{ width: "100%", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "4px", fontSize: "0.62rem", color: "var(--color-text-muted)", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "4px" }} className="mono">
               <span style={{ color: "var(--color-safe)", fontWeight: 700 }}>Illustrative sensitivity only</span>
               <span>Fixed multipliers, not forecast quantiles</span>
             </div>
@@ -1927,6 +1970,139 @@ export function App() {
             gap: "16px"
           }}
         >
+          {!result && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              {/* Live Backend Status / Loading Card */}
+              <div
+                className="glass-card"
+                style={{
+                  padding: "16px",
+                  border: loading
+                    ? "1px solid rgba(0, 240, 255, 0.25)"
+                    : "1px solid rgba(245, 158, 11, 0.35)"
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <Activity size={16} color={loading ? "var(--color-primary)" : "#F59E0B"} className={loading ? "animate-spin" : ""} />
+                    <h3 style={{ fontSize: "0.95rem", color: "#FFF" }}>
+                      {loading ? "Orchestrating Multi-Agent Cascade..." : "Live Telemetry Unavailable"}
+                    </h3>
+                  </div>
+                  <span className={`badge ${loading ? "badge-low" : "badge-medium"}`}>
+                    {loading ? "RUNNING" : isRateLimited ? "HTTP 429" : "OFFLINE"}
+                  </span>
+                </div>
+
+                <p style={{ fontSize: "0.75rem", color: "var(--color-text-secondary)", lineHeight: 1.5, marginBottom: "12px" }}>
+                  {loading
+                    ? `Querying Agent 1 (Acute ML), Agent 2 (DEM & HAZUS), and Agent 3 (Financial VaR) for ${locationName.split("—")[0].trim()}...`
+                    : (analysisError || "Backend API did not return a risk result. No synthetic risk scores are fabricated when telemetry is unavailable.")}
+                </p>
+
+                {!loading && (
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <button
+                      className="btn-primary"
+                      onClick={() => runAnalysis()}
+                      style={{ fontSize: "0.75rem", padding: "6px 12px" }}
+                    >
+                      <RefreshCw size={13} />
+                      Retry Analysis
+                    </button>
+                    <button
+                      className="btn-secondary"
+                      onClick={() => setActiveView("evidence")}
+                      style={{ fontSize: "0.75rem", padding: "6px 12px" }}
+                    >
+                      Open Offline Evidence
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Selected Corridor Reference Metadata */}
+              {(() => {
+                const activeHotspot = hotspots.find((h) => h.id === selectedHotspot);
+                return (
+                  <div className="glass-card" style={{ padding: "16px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                      <span className="mono" style={{ fontSize: "0.7rem", color: "var(--color-primary)", fontWeight: 700 }}>
+                        TARGET CORRIDOR PROFILE
+                      </span>
+                      {activeHotspot && (
+                        <span className={`badge ${getTierClass(activeHotspot.risk_profile)}`} style={{ fontSize: "0.62rem" }}>
+                          {activeHotspot.risk_profile}
+                        </span>
+                      )}
+                    </div>
+                    <h4 style={{ fontSize: "0.95rem", color: "#FFF", marginBottom: "6px" }}>
+                      {activeHotspot?.flag ? `${activeHotspot.flag} ` : ""}{locationName}
+                    </h4>
+                    <div className="mono" style={{ fontSize: "0.72rem", color: "var(--color-text-muted)", marginBottom: "8px" }}>
+                      {currentLat.toFixed(4)}°N, {currentLon.toFixed(4)}°E
+                      {activeHotspot?.typical_annual_loss_usd ? ` · Typical Loss: ${activeHotspot.typical_annual_loss_usd}` : ""}
+                    </div>
+                    {activeHotspot?.description && (
+                      <p style={{ fontSize: "0.74rem", color: "var(--color-text-secondary)", lineHeight: 1.45 }}>
+                        {activeHotspot.description}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Custom Backend URL Override */}
+              <div className="glass-card" style={{ padding: "14px" }}>
+                <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#FFF", marginBottom: "4px" }}>
+                  Backend Endpoint Override
+                </div>
+                <p style={{ fontSize: "0.68rem", color: "var(--color-text-muted)", lineHeight: 1.4, marginBottom: "8px" }}>
+                  {isRateLimited
+                    ? "The default Railway edge proxy returned HTTP 429 (rate limited). Point to a local backend (e.g. http://127.0.0.1:8000) or an active deployment:"
+                    : "Optionally route live API calls to a custom or local FastAPI server:"}
+                </p>
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <input
+                    id="custom-backend-url-input"
+                    name="custom-backend-url"
+                    aria-label="Custom Backend Endpoint URL"
+                    type="url"
+                    value={customBackendInput}
+                    onChange={(e) => setCustomBackendInput(e.target.value)}
+                    placeholder="http://127.0.0.1:8000"
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      background: "#0d0f12",
+                      border: "1px solid #2a2f3b",
+                      borderRadius: "6px",
+                      padding: "6px 8px",
+                      color: "#FFF",
+                      fontSize: "0.72rem",
+                      fontFamily: "var(--font-mono)"
+                    }}
+                  />
+                  <button
+                    className="btn-secondary"
+                    style={{ padding: "6px 10px", fontSize: "0.7rem" }}
+                    onClick={() => {
+                      const trimmed = customBackendInput.trim().replace(/\/$/, "");
+                      if (trimmed) {
+                        localStorage.setItem("AEGIS_CUSTOM_API_URL", trimmed);
+                      } else {
+                        localStorage.removeItem("AEGIS_CUSTOM_API_URL");
+                      }
+                      window.location.reload();
+                    }}
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {result && (
             <>
               {/* ------------------------------------------------
