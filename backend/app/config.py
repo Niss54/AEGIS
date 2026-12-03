@@ -20,6 +20,7 @@ class Settings(BaseSettings):
 
     # CORS Settings - Strict origins for production readiness
     ALLOWED_ORIGINS: Any = [
+        "https://aegis-eight-delta.vercel.app",
         "http://localhost:5173",
         "http://localhost:3000",
         "http://127.0.0.1:5173",

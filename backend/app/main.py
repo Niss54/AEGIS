@@ -52,12 +52,18 @@ app = FastAPI(
 app.add_middleware(RequestCorrelationMiddleware)
 
 # CORS Configuration - Explicit origin allowlist (PRD 2 E-009)
-origins = settings.ALLOWED_ORIGINS if isinstance(settings.ALLOWED_ORIGINS, list) else [
-    "http://localhost:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:3000"
-]
+if isinstance(settings.ALLOWED_ORIGINS, list):
+    origins = settings.ALLOWED_ORIGINS
+elif isinstance(settings.ALLOWED_ORIGINS, str) and settings.ALLOWED_ORIGINS.strip():
+    origins = [o.strip() for o in settings.ALLOWED_ORIGINS.split(",") if o.strip()]
+else:
+    origins = [
+        "https://aegis-eight-delta.vercel.app",
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:3000",
+    ]
 
 app.add_middleware(
     CORSMiddleware,

@@ -231,10 +231,12 @@ def main():
     print("=" * 60, flush=True)
 
     # Launch auxiliary port forwarders for 8000 and 8080 if primary port differs
-    if port != 8000:
-        _start_auxiliary_port_forwarder(8000, port)
-    if port != 8080:
-        _start_auxiliary_port_forwarder(8080, port)
+    # Skip on Render so Render's port scanner detects only the assigned $PORT
+    if not os.environ.get("RENDER"):
+        if port != 8000:
+            _start_auxiliary_port_forwarder(8000, port)
+        if port != 8080:
+            _start_auxiliary_port_forwarder(8080, port)
 
     # Attempt to load primary FastAPI application
     target_app = rescue_app
