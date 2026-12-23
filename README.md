@@ -1,36 +1,38 @@
-> **Stellar Hacks: Full Orbit (Dec 23–29, 2026):**  
-> Live Soroban contracts (`aegis_evidence_registry` & `aegis_settlement_pool`) are deployed on **Stellar Testnet** with cross-contract verification, native XLM SAC payouts, synthetic-evidence rejection, and period `claim_key` replay defense.  
-> See **[STELLAR_HACKS_README.md](./STELLAR_HACKS_README.md)** for real Contract IDs, clickable proof TX hashes, baseline disclosure (`9bc8fd9` / tag `pre-stellar-baseline`), and judge quickstart commands.
->
-> - EvidenceRegistry: [`CAGOIG67AYS7V552SEIVSG4SD5Y464PQZOQNT6PGGJ7MQMCT26SEPP7F`](https://stellar.expert/explorer/testnet/contract/CAGOIG67AYS7V552SEIVSG4SD5Y464PQZOQNT6PGGJ7MQMCT26SEPP7F)
-> - SettlementPool: [`CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV`](https://stellar.expert/explorer/testnet/contract/CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV)
-> - Native XLM SAC: [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC)
-> - Valid Settlement TX (5 XLM): [`8620fc51566b...`](https://stellar.expert/explorer/testnet/tx/8620fc51566b2d35010430f6e53e6da31b8ec70db0b7067af4cc670f13315f23)
-
 <p align="center">
   <img src="./public/readme%20first1.png" alt="AEGIS-X Hero Banner" width="100%" />
 </p>
 
 <div align="center">
 
-# 🛡️ AEGIS-X (`AEGIS-CLIMATE` v3.7)
-### *Fail-Closed Multi-Agent Climate Verification, Split-CQR Conformal ML & Autonomous Audit SaaS*
+# 🛡️ AEGIS (`AEGIS-CLIMATE`)
+### *Fail-Closed Multi-Agent Climate Verification, Split-CQR Conformal ML & Stellar Soroban Settlement*
 
-> **AI proposes. Physics, geometry, and cryptographic provenance constrain.**  
-> Built for **[Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/)** — *"Architect, deploy, and scale next generation AI agents and autonomous SaaS."*
+> **AI proposes. Physics, geometry, and cryptographic provenance constrain.**
 
-[![GitHub Repo](https://img.shields.io/badge/GitHub-Niss54%2FAegis--X-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Niss54/Aegis-X)
-[![Zyrelyx 2026](https://img.shields.io/badge/Zyrelyx_Hackathon-Global_AI_2026-00F5FF?style=for-the-badge&logo=target&logoColor=black)](https://zyrelyx-global-ai-hackathon.devpost.com/)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-Niss54%2FAEGIS-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Niss54/AEGIS)
+[![Demo Video](https://img.shields.io/badge/Demo_Video-Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/I55F1-Dmryo)
+[![Stellar Testnet](https://img.shields.io/badge/Stellar-Soroban_Testnet_Live-38BDF8?style=for-the-badge&logo=stellar&logoColor=white)](./STELLAR_HACKS_README.md)
 [![Protocol MCP](https://img.shields.io/badge/Protocol-MCP_JSON--RPC_2.0_%26_stdio-FF6B35?style=for-the-badge&logo=anthropic&logoColor=white)](#-model-context-protocol-mcp-gateway)
 [![Split-CQR](https://img.shields.io/badge/Conformal_ML-Split--CQR_Calibrated-059669?style=for-the-badge&logo=scikitlearn&logoColor=white)](#-trained-split-cqr-conformal-calibration)
-[![Tests](https://img.shields.io/badge/Verified_Suites-643_Pytest_%7C_40_Hardhat_%7C_5_CLI-2ea44f?style=for-the-badge&logo=pytest&logoColor=white)](#-automated-testing--live-verification)
 [![License](https://img.shields.io/badge/License-Apache_2.0-3B82F6?style=for-the-badge)](./LICENSE)
 
 <img src="https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png" width="100%" alt="divider"/>
 
-[🌐 Live Cockpit](https://aegis-eight-delta.vercel.app) · [🎬 3-Min Demo Script](./docs/ZYRELYX_VIDEO_SCRIPT.md) · [📋 Devpost Dossier](./docs/ZYRELYX_DEVPOST_SUBMISSION.md) · [⚡ Developer Quickstart](./docs/DEVELOPER_QUICKSTART.md) · [🚀 Render Backend Guide](./docs/RENDER_DEPLOY.md) · [📜 Open-Source Notices](./NOTICES.md)
+[🎬 Watch Demo Video](https://youtu.be/I55F1-Dmryo) · [🌐 Live Cockpit](https://aegis-eight-delta.vercel.app) · [🪐 Stellar Soroban Deployment & Disclosure](./STELLAR_HACKS_README.md) · [⚡ Developer Quickstart](./docs/DEVELOPER_QUICKSTART.md) · [🚀 Render Backend Guide](./docs/RENDER_DEPLOY.md) · [📜 Open-Source Notices](./NOTICES.md)
 
 </div>
+
+---
+
+> [!TIP]
+> **Live Stellar Testnet Settlement Layer & Demo:**  
+> Watch the full walkthrough: **[https://youtu.be/I55F1-Dmryo](https://youtu.be/I55F1-Dmryo)**  
+> Live Soroban contracts (`aegis_evidence_registry` & `aegis_settlement_pool`) enforce cross-contract evidence checks, reject `synthetic` data, and prevent `claim_key` period double-counting before releasing native XLM SAC tokens. See **[STELLAR_HACKS_README.md](./STELLAR_HACKS_README.md)** for full Contract IDs, clickable proof TX hashes, baseline commit disclosure (`9bc8fd9` / tag `pre-stellar-baseline`), and reproducible commands.
+>
+> - EvidenceRegistry: [`CAGOIG67AYS7V552SEIVSG4SD5Y464PQZOQNT6PGGJ7MQMCT26SEPP7F`](https://stellar.expert/explorer/testnet/contract/CAGOIG67AYS7V552SEIVSG4SD5Y464PQZOQNT6PGGJ7MQMCT26SEPP7F)
+> - SettlementPool: [`CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV`](https://stellar.expert/explorer/testnet/contract/CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV)
+> - Native XLM SAC: [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC)
+> - Verified 5 XLM Payout TX: [`8620fc51566b...`](https://stellar.expert/explorer/testnet/tx/8620fc51566b2d35010430f6e53e6da31b8ec70db0b7067af4cc670f13315f23)
 
 ---
 
@@ -57,14 +59,14 @@ py -3.12 scripts/test_live_keys.py
 
 ---
 
-## 🎯 Why AEGIS-X Wins the Zyrelyx Rubric
+## 🎯 Core Engineering Pillars
 
-| Zyrelyx Evaluation Pillar | Weight | How AEGIS-X Delivers Engineering Proof |
-|---|:---:|---|
-| **Technical Architecture & Engineering Depth** | **35%** | Modular FastAPI + React/TypeScript + Node MCP JSON-RPC 2.0 + SQLite WAL + Hardhat EVM architecture, backed by **643 Python tests**, **40 Solidity tests**, **5 Node CLI/MCP tests**, and **1,905 compiled Vite modules**. |
-| **Innovation & Originality** | **25%** | Replaces naive prompt wrappers with **fail-closed code invariants**: SHA-256 pinned **Split-CQR conformal calibration**, topological OpenStreetMap no-demolition geometry subtraction, verbatim OCR grounding, and Ed25519 **salted selective disclosure**. |
-| **Real-World Utility & Scalability** | **25%** | Connects live Open-Meteo ERA5 weather, Overpass OSM buildings/roads, Copernicus 90m DEM slopes, SEBI BRSR / NDMA ChromaDB RAG, and bilingual Gemini 3 / Groq Qwen 3.8 + ElevenLabs / MeitY Bhashini alerts. |
-| **Execution & Demo Clarity** | **15%** | Unified Mission-Control Cockpit, interactive tamper-detection sandbox, one-command CLI evidence audit (`node bin/aegis.js demo`), and transparent donor/dataset attribution. |
+| Engineering Pillar | How AEGIS Delivers Verifiable Proof |
+|---|---|
+| **Technical Architecture & Depth** | Modular FastAPI + React/TypeScript + Node MCP JSON-RPC 2.0 + Soroban Rust contracts + legacy Hardhat EVM reference, backed by Rust unit tests, Python integration suites, and `1,907` compiled Vite modules. |
+| **Fail-Closed Correctness** | Replaces naive prompt wrappers with **code-enforced invariants**: SHA-256 pinned **Split-CQR conformal calibration**, topological OpenStreetMap no-demolition subtraction, verbatim OCR grounding, canonical v2 SHA-256 domain binding, and `claim_key` replay defense. |
+| **Real-World Utility** | Connects Open-Meteo ERA5 weather, Overpass OSM buildings/roads, Copernicus 90m DEM slopes, regulatory ChromaDB RAG, and live Stellar Testnet native XLM SAC relief settlement. |
+| **Transparency & Auditability** | Explicit `observed` vs `modeled` vs `synthetic` labeling, zero fabricated transaction hashes, one-command CLI evidence verification (`node bin/aegis.js demo`), and honest dataset/baseline disclosures. |
 
 ---
 
@@ -326,7 +328,7 @@ curl -X POST "http://127.0.0.1:8000/api/v1/integrated/conformal/hydrology" \
 # 4. Official MCP JSON-RPC 2.0 Tool Call
 curl -X POST "http://127.0.0.1:8000/mcp/invoke" \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc": "2.0", "method": "tools/call", "params": {"name": "run_flood_classifier", "arguments": {"precipitation_24h_mm": 110.0, "precipitation_7d_mm": 250.0, "soil_saturation_pct": 88.0, "relative_humidity_pct": 90.0, "elevation_m": 8.0}}, "id": "zyrelyx-1"}'
+  -d '{"jsonrpc": "2.0", "method": "tools/call", "params": {"name": "run_flood_classifier", "arguments": {"precipitation_24h_mm": 110.0, "precipitation_7d_mm": 250.0, "soil_saturation_pct": 88.0, "relative_humidity_pct": 90.0, "elevation_m": 8.0}}, "id": "aegis-1"}'
 ```
 
 ---
@@ -349,7 +351,7 @@ Verified in this repository across Python, TypeScript/Node, Hardhat, and live ex
 
 ## 📜 Open-Source & Dataset Notices
 
-In full compliance with Zyrelyx Global AI Hackathon rules and open-source licensing (`Apache-2.0`), complete dataset and framework notices are preserved in [`NOTICES.md`](./NOTICES.md) and [`docs/THIRD_PARTY_INTEGRATIONS.md`](./docs/THIRD_PARTY_INTEGRATIONS.md):
+Under `Apache-2.0` open-source licensing, complete dataset and framework notices are preserved in [`NOTICES.md`](./NOTICES.md) and [`docs/THIRD_PARTY_INTEGRATIONS.md`](./docs/THIRD_PARTY_INTEGRATIONS.md):
 
 - **Datasets & APIs:** Copernicus Sentinel-2 L2A (AWS Open Data), Open-Meteo ERA5 & GloFAS, OpenStreetMap Overpass (`ODbL`), Climate TRACE v5.10.0 (`CC BY 4.0`), Ember Electricity Data (`CC BY 4.0`).
 

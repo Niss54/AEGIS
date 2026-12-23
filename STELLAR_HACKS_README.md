@@ -1,6 +1,7 @@
 # AEGIS on Stellar: Evidence-Gated Parametric Flood Relief & Settlement
 
-**Hackathon:** [Stellar Hacks: Full Orbit (DoraHacks)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit)  
+**Demo Video:** [https://youtu.be/I55F1-Dmryo](https://youtu.be/I55F1-Dmryo)  
+**Submission Track:** [Stellar Hacks: Full Orbit (DoraHacks)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit)  
 **Author:** Nishant Maurya (`Niss54`)  
 **Submission Branch:** `feat/stellar-soroban` (baseline tag: `pre-stellar-baseline` → commit `9bc8fd9`, 03 Dec 2026)  
 **Network:** Stellar Testnet (`Test SDF Network ; September 2015`)  
