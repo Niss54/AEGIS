@@ -106,8 +106,9 @@ export const StellarSettlementPanel: React.FC<StellarSettlementPanelProps> = ({
       ]);
       setStatus(st);
       setManifest(dep);
-      if (!beneficiary && (dep?.public_accounts?.beneficiary || st.public_accounts?.beneficiary)) {
-        setBeneficiary(dep?.public_accounts?.beneficiary || st.public_accounts?.beneficiary || "");
+      const defaultBen = dep?.public_accounts?.beneficiary || st.public_accounts?.beneficiary || "";
+      if (defaultBen) {
+        setBeneficiary((prev) => prev || defaultBen);
       }
       if (st.contracts.settlement_pool && st.connected) {
         try {
@@ -122,7 +123,7 @@ export const StellarSettlementPanel: React.FC<StellarSettlementPanelProps> = ({
     } finally {
       setLoadingStatus(false);
     }
-  }, [backendBase, beneficiary]);
+  }, [backendBase]);
 
   useEffect(() => {
     refreshAll();

@@ -66,13 +66,13 @@ def _error_response(exc: StellarClientError) -> JSONResponse:
 
 
 @router.get("/status")
-async def stellar_status():
+def stellar_status():
     """Live Soroban Testnet RPC health, latest ledger sequence, and contract IDs."""
     return stellar_client.get_status()
 
 
 @router.get("/deployments")
-async def stellar_deployments():
+def stellar_deployments():
     """Returns the public `stellar/deployments/testnet.json` manifest (zero secrets)."""
     manifest = stellar_client.load_deployments()
     if not manifest:
@@ -84,7 +84,7 @@ async def stellar_deployments():
 
 
 @router.post("/canonicalize")
-async def stellar_canonicalize(req: CanonicalDigestRequest):
+def stellar_canonicalize(req: CanonicalDigestRequest):
     """Computes deterministic canonical v2 SHA-256 digest and claim_key."""
     try:
         origin_code = normalize_origin(req.data_origin)
@@ -126,7 +126,7 @@ async def stellar_canonicalize(req: CanonicalDigestRequest):
 
 
 @router.post("/anchor")
-async def stellar_anchor(req: AnchorEvidenceRequest):
+def stellar_anchor(req: AnchorEvidenceRequest):
     """Anchors a canonical v2 evidence record on `aegis_evidence_registry`."""
     try:
         return stellar_client.anchor_evidence(
@@ -142,7 +142,7 @@ async def stellar_anchor(req: AnchorEvidenceRequest):
 
 
 @router.post("/settle")
-async def stellar_settle(req: SettleReliefRequest):
+def stellar_settle(req: SettleReliefRequest):
     """
     Executes or simulates evidence-gated parametric flood relief settlement.
     Backend strictly rejects client-declared `synthetic` evidence with HTTP 403
@@ -162,7 +162,7 @@ async def stellar_settle(req: SettleReliefRequest):
 
 
 @router.get("/evidence/{digest}")
-async def stellar_get_evidence(digest: str):
+def stellar_get_evidence(digest: str):
     """Read-only lookup of an anchored `EvidenceRecord` on Stellar Testnet."""
     try:
         return stellar_client.get_evidence_record(digest)
@@ -171,7 +171,7 @@ async def stellar_get_evidence(digest: str):
 
 
 @router.get("/claim/{claim_key}/status")
-async def stellar_claim_status(claim_key: str):
+def stellar_claim_status(claim_key: str):
     """Checks whether a `claim_key` period has already been settled on-chain."""
     try:
         return stellar_client.is_claim_settled(claim_key)
@@ -180,7 +180,7 @@ async def stellar_claim_status(claim_key: str):
 
 
 @router.get("/pool-balance")
-async def stellar_pool_balance():
+def stellar_pool_balance():
     """Returns real SAC token balance held by `aegis_settlement_pool`."""
     try:
         return stellar_client.get_pool_balance()
