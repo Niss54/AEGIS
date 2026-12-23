@@ -81,6 +81,9 @@ class DelineationResult(BaseModel):
     time_of_concentration_min: float
     twi_matrix: List[List[float]]
     depression_sinks: List[TWICell]
+    data_origin: str = "synthetic"
+    dem_source: str = "synthetic_parabolic_valley"
+    settlement_eligible: bool = False
     governing_invariant: str
     timestamp: str
 

@@ -1,0 +1,86 @@
+﻿{
+    "schema_version":  "2.0.0",
+    "network":  "testnet",
+    "network_passphrase":  "Test SDF Network ; September 2015",
+    "rpc_url":  "https://soroban-testnet.stellar.org",
+    "deployed_at_utc":  "2026-12-23T16:33:13Z",
+    "contracts":  {
+                      "evidence_registry":  {
+                                                "contract_id":  "CAGOIG67AYS7V552SEIVSG4SD5Y464PQZOQNT6PGGJ7MQMCT26SEPP7F",
+                                                "wasm_sha256":  "d32630bee6400af373d00e0f4d55bdb31afbb1638d2e3703c176c39d279bda08",
+                                                "explorer_url":  "https://stellar.expert/explorer/testnet/contract/CAGOIG67AYS7V552SEIVSG4SD5Y464PQZOQNT6PGGJ7MQMCT26SEPP7F"
+                                            },
+                      "settlement_pool":  {
+                                              "contract_id":  "CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV",
+                                              "wasm_sha256":  "c79ea8dd753c317722b860d2b2b47ae3aa3195b27e323a71eb85e4eb78989956",
+                                              "explorer_url":  "https://stellar.expert/explorer/testnet/contract/CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV"
+                                          },
+                      "token_sac":  {
+                                        "asset":  "native (XLM)",
+                                        "contract_id":  "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+                                        "explorer_url":  "https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                                    }
+                  },
+    "parameters":  {
+                       "threshold_depth_cm":  50,
+                       "standard_tranche_stroops":  50000000,
+                       "standard_tranche_xlm":  5,
+                       "allow_modeled":  false,
+                       "pool_fund_amount_stroops":  200000000
+                   },
+    "public_accounts":  {
+                            "admin":  "GDFQ3KHZMVY7Q4T5AQR3LOKBLJRTKPAW2SF4CBGYNIL57JONQXLW7WLQ",
+                            "issuer":  "GAQDI724YAPUBEV652PDLGLBUMA2GLHTU4J6QBZW36K6QB2QIQLU7W7V",
+                            "agent":  "GAQKCILLXRI2RYONOV3EODMQ2AYH3GNGSEOWBQL3ARSLIVW6T65SMR65",
+                            "beneficiary":  "GDQDMDAV7FNSSQ37P3MU6TCTTUW2C2KVFK5CHSW46SZQACA7U6KLZSBD"
+                        },
+    "proofs":  {
+                   "tx1_fund_pool":  {
+                                         "tx_hash":  "bf28a021c4ee2cdff27b2f6dbdab1c9750faf799ac996d34ddf2214d92e7e142",
+                                         "explorer_url":  "https://stellar.expert/explorer/testnet/tx/bf28a021c4ee2cdff27b2f6dbdab1c9750faf799ac996d34ddf2214d92e7e142",
+                                         "result":  "Funded 20 XLM (200000000 stroops) to SettlementPool"
+                                     },
+                   "tx2_anchor_observed":  {
+                                               "tx_hash":  "67a23b790397f17ac3255a8a6964a29a3133f2a07ae8c6ac962a62010f256eed",
+                                               "explorer_url":  "https://stellar.expert/explorer/testnet/tx/67a23b790397f17ac3255a8a6964a29a3133f2a07ae8c6ac962a62010f256eed",
+                                               "result":  "Anchored OBSERVED (origin=0) digest dd534d3c360eabe8766d3e5a7e48f60c39627b17e1dc42ea44658ec3712d4841"
+                                           },
+                   "proof3_unanchored_rejected":  {
+                                                      "tx_hash":  null,
+                                                      "explorer_url":  "https://stellar.expert/explorer/testnet/contract/CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV",
+                                                      "result":  "Simulation reverted: Error(Contract, #5) (EvidenceNotAnchored)"
+                                                  },
+                   "tx4a_anchor_synthetic":  {
+                                                 "tx_hash":  "cab803bbb5dce8482ba9956e01d6f6f67f7d996ff2efc8eb00c2fe7992ae9b5d",
+                                                 "explorer_url":  "https://stellar.expert/explorer/testnet/tx/cab803bbb5dce8482ba9956e01d6f6f67f7d996ff2efc8eb00c2fe7992ae9b5d",
+                                                 "result":  "Anchored SYNTHETIC (origin=2) digest 0aec3062fc5aae37c9520c62c355b3e7c6589e0ec10d3964dd43db406731eb82"
+                                             },
+                   "proof4b_synthetic_rejected":  {
+                                                      "tx_hash":  null,
+                                                      "explorer_url":  "https://stellar.expert/explorer/testnet/contract/CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV",
+                                                      "result":  "Simulation reverted: Error(Contract, #6) (SyntheticEvidenceRejected)"
+                                                  },
+                   "tx5_settle_relief_success":  {
+                                                     "tx_hash":  "8620fc51566b2d35010430f6e53e6da31b8ec70db0b7067af4cc670f13315f23",
+                                                     "explorer_url":  "https://stellar.expert/explorer/testnet/tx/8620fc51566b2d35010430f6e53e6da31b8ec70db0b7067af4cc670f13315f23",
+                                                     "result":  "Transferred 5 XLM (50000000 stroops) SAC to beneficiary GDQDMDAV7FNSSQ37P3MU6TCTTUW2C2KVFK5CHSW46SZQACA7U6KLZSBD"
+                                                 },
+                   "tx6a_anchor_replay_digest":  {
+                                                     "tx_hash":  "a4e2a986c43cb9e5fd8e6a01bb118068cf7ba613b5a5df5e10489218ac637844",
+                                                     "explorer_url":  "https://stellar.expert/explorer/testnet/tx/a4e2a986c43cb9e5fd8e6a01bb118068cf7ba613b5a5df5e10489218ac637844",
+                                                     "result":  "Anchored distinct digest d189a535cf49be6f91716216be380b0ece27b2c65426705da080604d32f79170 with SAME claim_key"
+                                                 },
+                   "proof6b_claim_replay_rejected":  {
+                                                         "tx_hash":  null,
+                                                         "explorer_url":  "https://stellar.expert/explorer/testnet/contract/CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV",
+                                                         "result":  "Simulation reverted: Error(Contract, #10) (ClaimPeriodAlreadySettled)"
+                                                     }
+               },
+    "proof_digests":  {
+                          "claim_key":  "2c1e3178dcdaf115cd330418e3fe2143348d822a134ab812510a0e4a33800350",
+                          "observed_digest":  "dd534d3c360eabe8766d3e5a7e48f60c39627b17e1dc42ea44658ec3712d4841",
+                          "synthetic_digest":  "0aec3062fc5aae37c9520c62c355b3e7c6589e0ec10d3964dd43db406731eb82",
+                          "replay_same_claim_digest":  "d189a535cf49be6f91716216be380b0ece27b2c65426705da080604d32f79170",
+                          "unanchored_digest":  "02d2b2c7b86ec969a4ca3fa7f0c0188cbeba8aa8f3bd9d72391b5f212b05924c"
+                      }
+}

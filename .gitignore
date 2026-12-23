@@ -66,6 +66,9 @@ Thumbs.db
 blockchain/artifacts/
 blockchain/cache/
 
+# Stellar / Soroban build outputs
+stellar/target/
+
 # AI Harness & Local Agent Tooling
 .agents/
 skills-lock.json

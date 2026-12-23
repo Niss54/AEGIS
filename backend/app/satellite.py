@@ -59,7 +59,10 @@ class EarthObservationEngine:
         water_fraction = max(0.05, min(0.92, (ndwi + 1.0) / 2.0))
 
         return {
-            "constellation": "Copernicus Sentinel-2B MSI L2A",
+            "constellation": "Copernicus Sentinel-2B MSI L2A (Synthetic Demo)",
+            "data_origin": "synthetic",
+            "is_live_download": False,
+            "note": "Deterministic demo band values derived from coordinate ranges — not live Sentinel-2 scene downloads.",
             "mgrs_tile_id": mgrs_tile,
             "acquisition_epoch": int(time.time() - 3600 * 4),
             "cloud_coverage_pct": 12.4,
@@ -101,7 +104,8 @@ class EarthObservationEngine:
             flood_zone = "Zone 2 — Moderate Seasonal Drainage Stress"
 
         return {
-            "provider": "ISRO Bhuvan National Geoportal (NRSC Hyderabad)",
+            "provider": "ISRO Bhuvan National Geoportal (NRSC Hyderabad) — Lookup Demo",
+            "data_origin": "algorithm_demo",
             "river_basin": basin,
             "soil_typology": soil,
             "nrsc_flood_hazard_zone": flood_zone,
@@ -132,7 +136,9 @@ class EarthObservationEngine:
         slope_pct = round(math.sqrt(dz_dx**2 + dz_dy**2) * 100, 2)
 
         return {
-            "source": "Google Earth Engine (NASA SRTM 30m Global DEM)",
+            "source": "Google Earth Engine (NASA SRTM 30m Global DEM) — Synthetic 3x3 Kernel Demo",
+            "data_origin": "synthetic",
+            "is_live_download": False,
             "elevation_baseline_m": elevation_m,
             "slope_gradient_pct": slope_pct,
             "raster_resolution": "1 Arc-Second (30-meter ground pixel)",
@@ -228,16 +234,16 @@ class EarthObservationEngine:
             f"2. ISRO Bhuvan: Basin: {bhuvan_geo['river_basin']}, Flood Hazard Zone: {bhuvan_geo['nrsc_flood_hazard_zone']}, Soil: {bhuvan_geo['soil_typology']}\n"
             f"3. Google Earth Engine SRTM DEM: Slope Gradient: {gee_dem['slope_gradient_pct']}%, Drainage Corridor: {gee_dem['flow_accumulation_corridor']}\n"
             f"4. Physical Telemetry: Waterlogging depth {depth_cm} cm. Current weather: {weather_summary}\n\n"
-            f"Provide a concise, defense-grade multimodal analysis in 3 bullet points: "
+            f"Start directly with 'MULTIMODAL SPATIAL VERDICT (Copernicus Sentinel-2):' and provide a concise, defense-grade multimodal analysis in 3 bullet points: "
             f"(A) Embankment breach and flood perimeter expansion, (B) Critical infrastructure at risk (substations, highways), "
             f"(C) Exact spatial barrier actuation directive."
         )
 
         gemini_response: Optional[str] = None
 
-        # Invoke Google Vertex AI Gemini 2.0 Flash
+        # Invoke Google Vertex AI Gemini
         if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
-            candidate_models = [settings.GEMINI_PRIMARY_MODEL, "gemini-3.8-flash", "gemini-flash-latest"]
+            candidate_models = ["gemini-3-flash-preview", "gemini-3.5-flash-lite", settings.GEMINI_PRIMARY_MODEL]
             for model_id in candidate_models:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent?key={settings.GEMINI_API_KEY}"
@@ -245,9 +251,9 @@ class EarthObservationEngine:
                         url,
                         json={
                             "contents": [{"parts": [{"text": multimodal_prompt}]}],
-                            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 300}
+                            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 650}
                         },
-                        timeout=4.0
+                        timeout=6.0
                     )
                     if resp.status_code == 200:
                         data = resp.json()
@@ -511,6 +517,10 @@ def ingest_earth_observation_telemetry_sync(lat: float, lon: float, elevation_m:
     gee_dem = earth_observation_engine.get_google_earth_engine_dem(lat, lon, elevation_m)
     return {
         "status": "success",
+        "mode": "simulation",
+        "data_origin": "synthetic",
+        "is_live_download": False,
+        "settlement_eligible": False,
         "coordinates": {"lat": lat, "lon": lon},
         "copernicus_sentinel2": sentinel2_data,
         "isro_bhuvan": bhuvan_data,

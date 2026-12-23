@@ -19,7 +19,13 @@ from backend.app.evidence.schema import (
     PolicyOutputSection,
     ModelManifestSection
 )
-from backend.app.evidence.canonicalize import canonicalize_bundle, canonicalize_dict
+from backend.app.evidence.canonicalize import (
+    canonicalize_bundle,
+    canonicalize_dict,
+    canonicalize_v2_sha256,
+    compute_v2_digest_hex,
+    compute_claim_key,
+)
 from backend.app.evidence.digest import compute_bundle_digest, verify_bundle_digest
 from backend.app.db.models import AnalysisRun, EvidenceBundleRecord, evidence_store
 from backend.app.errors import NotFoundError, ValidationError
@@ -221,6 +227,124 @@ class EvidenceService:
             "verified_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
             "schema_version": bundle_payload.get("schema_version", "1.0.0"),
             "hash_algorithm": "keccak256"
+        }
+
+
+    @staticmethod
+    def create_v2_bundle(
+        *,
+        analysis_id: str,
+        asset_id: str,
+        geometry_hash: str,
+        period_start: str,
+        period_end: str,
+        location_label: str,
+        latitude: float,
+        longitude: float,
+        weather_vector: Optional[Dict[str, Any]] = None,
+        agent1_result: Optional[Dict[str, Any]] = None,
+        agent2_result: Optional[Dict[str, Any]] = None,
+        agent3_result: Optional[Dict[str, Any]] = None,
+        data_origin: str = "modeled",
+        chain_target: str = "stellar-testnet",
+        contract_id: str = "",
+        method_version: str = "v2.0.0",
+        allow_modeled_settlement: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Creates a fail-closed canonical v2 evidence bundle for Stellar/Soroban.
+        Never substitutes silent defaults for missing stages — any missing stage
+        is recorded in `missing_stages` and forces `eligible_for_settlement=False`.
+        """
+        normalized_origin = str(data_origin).strip().lower()
+        if normalized_origin not in {"observed", "modeled", "synthetic"}:
+            raise ValueError(
+                f"Invalid data_origin '{data_origin}'. Expected observed, modeled, or synthetic."
+            )
+
+        missing_stages: List[str] = []
+        if not weather_vector:
+            missing_stages.append("weather_vector")
+        if not agent1_result:
+            missing_stages.append("agent1_risk")
+        if not agent2_result:
+            missing_stages.append("agent2_exposure")
+        if not agent3_result:
+            missing_stages.append("agent3_policy")
+
+        claim_key = compute_claim_key(
+            asset_id=asset_id,
+            geometry_hash=geometry_hash,
+            period_start=period_start,
+            period_end=period_end,
+            method_version=method_version,
+        )
+
+        # Fail-closed settlement eligibility gate
+        origin_allowed = (
+            normalized_origin == "observed"
+            or (normalized_origin == "modeled" and allow_modeled_settlement)
+        )
+        eligible = (len(missing_stages) == 0) and origin_allowed
+
+        evidence_id = f"ev2_{uuid.uuid4().hex[:16]}"
+        report_ref = compute_v2_digest_hex(
+            {"evidence_id": evidence_id, "analysis_id": analysis_id},
+            network=chain_target,
+            contract_id=contract_id,
+            schema_version="2.0.0",
+        )
+        now_utc = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+        payload: Dict[str, Any] = {
+            "schema_version": "2.0.0",
+            "evidence_id": evidence_id,
+            "analysis_id": analysis_id,
+            "asset_id": asset_id,
+            "geometry_hash": geometry_hash,
+            "period_start": period_start,
+            "period_end": period_end,
+            "method_version": method_version,
+            "claim_key": claim_key,
+            "report_ref": report_ref,
+            "chain_target": chain_target,
+            "contract_id": contract_id,
+            "data_origin": normalized_origin,
+            "created_at_utc": now_utc,
+            "location": {
+                "region_label": location_label,
+                "latitude": float(latitude),
+                "longitude": float(longitude),
+            },
+            "stages": {
+                "weather_vector": weather_vector,
+                "agent1_risk": agent1_result,
+                "agent2_exposure": agent2_result,
+                "agent3_policy": agent3_result,
+            },
+            "missing_stages": missing_stages,
+            "eligible_for_settlement": eligible,
+            "hash_algorithm": "sha256",
+            "canonicalization_version": "aegis-canonical-json-v2",
+        }
+
+        canonical_bytes = canonicalize_v2_sha256(
+            payload,
+            network=chain_target,
+            contract_id=contract_id,
+            schema_version="2.0.0",
+        )
+        digest_sha256 = compute_v2_digest_hex(
+            payload,
+            network=chain_target,
+            contract_id=contract_id,
+            schema_version="2.0.0",
+        )
+
+        return {
+            **payload,
+            "digest_sha256": digest_sha256,
+            "canonical_byte_length": len(canonical_bytes),
         }
 
 

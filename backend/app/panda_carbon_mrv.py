@@ -77,6 +77,9 @@ class CarbonMRVVerificationResult(BaseModel):
     mintable_tokens: float
     beneficiary_wallet: str
     cryptographic_proof_hash: str
+    local_digest_sha256: str = ""
+    claim_key: str = ""
+    verification_status: str = "local_estimate_only"
     polygon_amoy_tx_hash: Optional[str]
     ipfs_metadata_cid: Optional[str]
     data_mode: str = "synthetic"
@@ -270,6 +273,9 @@ class PandaCarbonMRVEngine:
         # Simulation is read-only; it cannot update any issuance counter.
 
 
+        raw_claim = f"{proj.project_id}|ndvi-{baseline_ndvi:.4f}-{current_ndvi:.4f}|{now_iso[:10]}|mrv-sim-v1"
+        claim_key = hashlib.sha256(raw_claim.encode("utf-8")).hexdigest()
+
         return CarbonMRVVerificationResult(
             project_id=proj.project_id,
             project_name=proj.project_name,
@@ -285,6 +291,9 @@ class PandaCarbonMRVEngine:
             mintable_tokens=0.0,
             beneficiary_wallet=req.beneficiary_wallet,
             cryptographic_proof_hash=proof_hash,
+            local_digest_sha256=proof_hash.removeprefix("0x"),
+            claim_key=claim_key,
+            verification_status="local_estimate_only",
             polygon_amoy_tx_hash=tx_hash,
             ipfs_metadata_cid=ipfs_cid,
             verification_tier="UNVERIFIED_SIMULATION",

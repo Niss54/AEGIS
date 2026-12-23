@@ -4,7 +4,9 @@ import * as dotenv from "dotenv";
 
 dotenv.config({ path: "../.env" });
 
-const DEPLOYER_PRIVATE_KEY = process.env.BLOCKCHAIN_DEPLOYER_KEY || "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+// Only use the deterministic Hardhat account #0 for local chain 31337.
+// Never fall back to a hardcoded private key for remote testnets like Polygon Amoy.
+const POLYGON_DEPLOYER_KEY = process.env.BLOCKCHAIN_DEPLOYER_KEY || "";
 const POLYGONSCAN_API_KEY = process.env.POLYGONSCAN_API_KEY || "";
 
 const config: HardhatUserConfig = {
@@ -24,7 +26,7 @@ const config: HardhatUserConfig = {
     polygonAmoy: {
       url: process.env.POLYGON_AMOY_RPC || "https://rpc-amoy.polygon.technology",
       chainId: 80002,
-      accounts: DEPLOYER_PRIVATE_KEY ? [DEPLOYER_PRIVATE_KEY] : [],
+      accounts: POLYGON_DEPLOYER_KEY ? [POLYGON_DEPLOYER_KEY] : [],
     },
   },
   etherscan: {

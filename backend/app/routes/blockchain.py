@@ -60,23 +60,40 @@ async def get_blockchain_stats():
 @router.get("/blockchain/network-status")
 async def get_blockchain_network_status():
     """
-    Returns live Web3.py RPC connection status, Polygon Amoy block height,
-    relayer account address, and verified contract addresses for judges.
+    Returns legacy EVM RPC connection status without fabricated block heights
+    or mislabeled Hardhat fallback addresses. For live Stellar Testnet status,
+    use GET /stellar/status.
     """
+    connected = bool(chain_client.w3.is_connected()) if chain_client.w3 else False
+    chain_id = getattr(chain_client, "chain_id", None)
+    if chain_id == 31337:
+        network_label = "Hardhat Local EVM (Legacy Reference)"
+    elif chain_id == 80002:
+        network_label = "Polygon Amoy Testnet (Legacy EVM Reference)"
+    else:
+        network_label = f"EVM Chain {chain_id} (Legacy Reference)"
+
+    block_height = None
+    if connected and chain_client.w3 is not None:
+        try:
+            block_height = int(chain_client.w3.eth.block_number)
+        except Exception:
+            block_height = None
+
     return {
-        "network": "Polygon Amoy Testnet",
-        "chain_id": chain_client.chain_id,
-        "rpc_url": chain_client.rpc_url,
-        "connected": chain_client.w3.is_connected() if chain_client.w3 else False,
-        "current_block_height": getattr(chain_client, "_block_number", 1234567),
+        "network": network_label,
+        "legacy_evm_status": "archived_reference",
+        "chain_id": chain_id,
+        "rpc_url": getattr(chain_client, "rpc_url", None),
+        "connected": connected,
+        "current_block_height": block_height,
         "contracts": {
-            "AEGISRiskLedger": getattr(chain_client, "ledger_address", getattr(chain_client, "risk_anchor_address", "0x5FbDB2315678afecb367f032d93F642f64180aa3")),
-            "AEGISRiskLedger": getattr(chain_client, "ledger_address", getattr(chain_client, "risk_anchor_address", "0x5FbDB2315678afecb367f032d93F642f64180aa3")),
-            "DisasterBond": getattr(chain_client, "bond_address", "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512"),
-            "CarbonFloodCredit": getattr(chain_client, "cfmc_address", "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0"),
-            "EvidenceRegistry": getattr(chain_client, "evidence_registry_address", "0x5FbDB2315678afecb367f032d93F642f64180aa3")
+            "AEGISRiskLedger": getattr(chain_client, "ledger_address", getattr(chain_client, "risk_anchor_address", None)),
+            "DisasterBond": getattr(chain_client, "bond_address", None),
+            "CarbonFloodCredit": getattr(chain_client, "cfmc_address", None),
+            "EvidenceRegistry": getattr(chain_client, "evidence_registry_address", None),
         },
-        "stats": chain_client.get_stats()
+        "stats": chain_client.get_stats(),
     }
 
 

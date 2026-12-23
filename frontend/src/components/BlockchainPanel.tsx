@@ -337,9 +337,12 @@ export const BlockchainPanel: React.FC<BlockchainPanelProps> = ({
 
   if (!currentAssessment?.blockchain?.tx_hash) {
     return (
-      <main>
-        <h2>Ledger testbed</h2>
-        <p>No transaction receipt is available for this assessment.</p>
+      <main style={{ padding: "24px", color: "#E2E8F0" }}>
+        <div style={{ background: "rgba(167,139,250,0.08)", border: "1px solid rgba(167,139,250,0.3)", borderRadius: "10px", padding: "14px 16px", marginBottom: "16px", fontSize: "13px" }}>
+          <strong>Legacy EVM (Polygon Amoy / Local Hardhat Reference):</strong> Pre-existing Solidity contracts are archived for reference only. Use the <strong>Stellar Testnet (LIVE)</strong> tab for active Soroban evidence anchoring and settlement proofs.
+        </div>
+        <h2>Legacy EVM Ledger Testbed</h2>
+        <p>No live EVM transaction receipt is available for this assessment.</p>
         <button onClick={() => setIsVerifierModalOpen(true)}>Open evidence verifier</button>
         <EvidenceVerifierModal isOpen={isVerifierModalOpen} onClose={() => setIsVerifierModalOpen(false)}
           defaultDigest={currentAssessment?.blockchain?.keccak256_digest} backendBase={backendBase} />

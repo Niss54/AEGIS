@@ -21,7 +21,7 @@ from backend.app.routes import (
     cache, civic, cockpit, edge, container, ci, vercel, quality,
     clay, veda, cluster_duck, evacuation,
     parametric_oracle, glofas, crisis, relief, carbon, landslide,
-    hydromt, mrv, ecological, forest, integrated_audit
+    hydromt, mrv, ecological, forest, integrated_audit, stellar
 )
 
 # Resilient MCP Hub import — backend must never crash due to agent engine import failures
@@ -166,8 +166,12 @@ app.include_router(forest.router, prefix="/api/v1")
 app.include_router(integrated_audit.router, prefix="/api/v1")
 app.include_router(integrated_audit.router)
 
-# Mount AEGIS-CHAIN v2.0 Blockchain Gateway
+# Mount AEGIS-CHAIN v2.0 Legacy EVM Gateway
 app.include_router(blockchain.router, prefix="/api/v2")
+
+# Mount Stellar / Soroban Settlement Layer (Dec 2026 — Stellar Hacks: Full Orbit)
+app.include_router(stellar.router)
+app.include_router(stellar.router, prefix="/api/v1")
 
 if HAS_MCP_HUB and mcp_router:
     app.include_router(mcp_router)  # Model Context Protocol Gateway (/mcp/health, /mcp/tools, /mcp/invoke)

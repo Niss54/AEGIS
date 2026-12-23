@@ -39,6 +39,7 @@ import {
   ChevronRight
 } from "lucide-react";
 import { BlockchainPanel } from "./components/BlockchainPanel";
+import { StellarSettlementPanel } from "./components/StellarSettlementPanel";
 import { VedaRasterComparator } from "./components/VedaRasterComparator";
 import { MeshTopologyRadar } from "./components/MeshTopologyRadar";
 import { EvacuationFleetCockpit } from "./components/EvacuationFleetCockpit";
@@ -567,8 +568,8 @@ export function App() {
   const [currentLon, setCurrentLon] = useState<number>(103.8545);
   const [locationName, setLocationName] = useState<string>("Singapore — Marina Bay & Kallang Basin");
 
-  // Executive Top Nav View Mode: 'command' | 'agents' | 'mcp' | 'finance' | 'blockchain' | 'veda' | 'mesh' | 'evac' | 'humanitarian' | 'multihazard'
-  const [activeView, setActiveView] = useState<"command" | "agents" | "mcp" | "finance" | "blockchain" | "veda" | "mesh" | "evac" | "humanitarian" | "multihazard" | "forest" | "water" | "evidence">("command");
+  // Executive Top Nav View Mode: 'command' | 'agents' | 'mcp' | 'finance' | 'stellar' | 'blockchain' | 'veda' | 'mesh' | 'evac' | 'humanitarian' | 'multihazard'
+  const [activeView, setActiveView] = useState<"command" | "agents" | "mcp" | "finance" | "stellar" | "blockchain" | "veda" | "mesh" | "evac" | "humanitarian" | "multihazard" | "forest" | "water" | "evidence">("command");
   const [assessmentDraft, setAssessmentDraft] = useState<Record<string, unknown> | null>(null);
   useEffect(() => {
     const receive = (event: Event) => { setAssessmentDraft((event as CustomEvent).detail); setActiveView("evidence"); };
@@ -1152,10 +1153,10 @@ export function App() {
             {isNavExpanded && (
               <div style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
                 <span style={{ fontSize: "0.85rem", fontWeight: 800, color: "#FFF", letterSpacing: "0.02em", whiteSpace: "nowrap" }}>
-                  AEGIS<span style={{ color: "#38BDF8" }}>-CLIMATE</span>
+                  AEGIS<span style={{ color: "#38BDF8" }}>-X</span>
                 </span>
                 <span style={{ fontSize: "0.62rem", color: "var(--color-text-muted)", letterSpacing: "0.05em", textTransform: "uppercase" }}>
-                  PLANETARY RADAR
+                  ZYRELYX AI EDITION
                 </span>
               </div>
             )}
@@ -1293,17 +1294,33 @@ export function App() {
             </button>
 
             <button
+              className={`sidebar-item ${activeView === "stellar" ? "active" : ""}`}
+              onClick={() => setActiveView("stellar")}
+              title="Stellar Testnet (LIVE) — New Dec 2026 Soroban Evidence & Settlement Layer"
+            >
+              <div className="sidebar-item-icon">
+                <Shield size={15} color={activeView === "stellar" ? "#38BDF8" : "var(--color-text-secondary)"} />
+              </div>
+              {isNavExpanded && (
+                <>
+                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "stellar" ? 700 : 500 }}>Stellar Testnet</span>
+                  <span className="sidebar-item-badge" style={{ background: "rgba(56,189,248,0.2)", color: "#38BDF8" }}>LIVE</span>
+                </>
+              )}
+            </button>
+
+            <button
               className={`sidebar-item ${activeView === "blockchain" ? "active" : ""}`}
               onClick={() => setActiveView("blockchain")}
-              title="EVM Cryptographic Ledger Testbed (Settlement Disabled in Runtime)"
+              title="Legacy EVM (Polygon Amoy / Local Hardhat Reference)"
             >
               <div className="sidebar-item-icon">
                 <Shield size={15} color={activeView === "blockchain" ? "#A78BFA" : "var(--color-text-secondary)"} />
               </div>
               {isNavExpanded && (
                 <>
-                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "blockchain" ? 700 : 500 }}>Web3 &amp; Ledger</span>
-                  <span className="sidebar-item-badge">TESTBED</span>
+                  <span className="sidebar-item-label" style={{ fontWeight: activeView === "blockchain" ? 700 : 500 }}>Legacy EVM</span>
+                  <span className="sidebar-item-badge">ARCHIVE</span>
                 </>
               )}
             </button>
@@ -1385,7 +1402,7 @@ export function App() {
             <>
               <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.68rem", color: "var(--color-text-muted)" }}>
                 <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#10B981" }} />
-                <span>v3.2 GLOBAL</span>
+                <span>v3.7 ZYRELYX</span>
               </div>
               <button
                 onClick={() => setIsNavExpanded(false)}
@@ -1462,7 +1479,8 @@ export function App() {
                 {activeView === "evidence" && "Planning & Evidence Review"}
                 {activeView === "veda" && "NASA VEDA Earth Data & Raster Comparator"}
                 {activeView === "finance" && "Financial Value-at-Risk & BRSR Audit"}
-                {activeView === "blockchain" && "Cryptographic Ledger & Audit Trail"}
+                {activeView === "stellar" && "Stellar Testnet (LIVE) — Evidence-Gated Relief Settlement"}
+                {activeView === "blockchain" && "Legacy EVM (Polygon Amoy / Local Hardhat Reference)"}
                 {activeView === "humanitarian" && "Humanitarian Relief & Toucan Carbon Bridge"}
                 {activeView === "mcp" && "Model Context Protocol (MCP) Tool Hub"}
                 {activeView === "mesh" && "ClusterDuck Protocol LoRa Mesh Network"}
@@ -3155,7 +3173,19 @@ export function App() {
       )}
 
       {/* ========================================================
-          VIEW 5: AEGIS-CHAIN v2.0 BLOCKCHAIN COCKPIT
+          VIEW 5A: STELLAR / SOROBAN TESTNET (LIVE — DEC 2026)
+          ======================================================== */}
+      {activeView === "stellar" && (
+        <StellarSettlementPanel
+          backendBase={getBackendBase()}
+          activeHotspot={DEFAULT_HOTSPOTS.find(h => h.name === locationName) || DEFAULT_HOTSPOTS[0]}
+          currentAssessment={result}
+          onSwitchLegacyEvm={() => setActiveView("blockchain")}
+        />
+      )}
+
+      {/* ========================================================
+          VIEW 5B: LEGACY EVM BLOCKCHAIN TESTBED (ARCHIVED REF)
           ======================================================== */}
       {activeView === "blockchain" && (
         <BlockchainPanel
@@ -3281,7 +3311,7 @@ export function App() {
                   </span>
                 </div>
                 <h2 style={{ fontSize: "1.35rem", color: "#FFF", letterSpacing: "0.01em" }}>
-                  AEGIS Climate Hazard & Financial Value-at-Risk Briefing
+                  AEGIS-X Climate Hazard & Financial Value-at-Risk Briefing
                 </h2>
                 <div style={{ fontSize: "0.8rem", color: "var(--color-primary)" }}>
                   Target: {locationName} ({currentLat.toFixed(4)}°N, {currentLon.toFixed(4)}°E)
@@ -3372,7 +3402,7 @@ export function App() {
             {/* Modal Footer Controls */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "16px" }}>
               <div style={{ fontSize: "0.7rem", color: "var(--color-text-muted)" }}>
-                Autonomous System Report • AEGIS Intelligence Core
+                Autonomous System Report • AEGIS-X Intelligence Core (Zyrelyx Global AI Hackathon)
               </div>
 
               <div style={{ display: "flex", gap: "10px" }}>
@@ -3480,7 +3510,7 @@ export function App() {
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                     <Sparkles size={16} color="var(--color-primary)" />
                     <div>
-                      <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#FFF" }}>Google Gemini 1.5 Flash</div>
+                      <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#FFF" }}>Google Gemini 3 / 3.5 Flash</div>
                       <div className="mono" style={{ fontSize: "0.68rem", color: "var(--color-primary)" }}>GEMINI_API_KEY</div>
                     </div>
                   </div>
@@ -3506,7 +3536,7 @@ export function App() {
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                     <Cpu size={16} color="#F59E0B" />
                     <div>
-                      <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#FFF" }}>Groq Cloud (LLaMA-3-70B)</div>
+                      <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#FFF" }}>Groq Cloud (Qwen 3.8 / GPT-OSS-120B)</div>
                       <div className="mono" style={{ fontSize: "0.68rem", color: "#F59E0B" }}>GROQ_API_KEY</div>
                     </div>
                   </div>
@@ -3677,15 +3707,18 @@ export function App() {
                   className="btn-secondary"
                   style={{ padding: "3px 8px", fontSize: "0.68rem" }}
                   onClick={() => {
-                    const envTemplate = `# AEGIS-CLIMATE Environment Variables
+                    const envTemplate = `# AEGIS-X (AEGIS-CLIMATE) Environment Variables
 GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_OCR_MODEL=gemini-3-flash-preview
+GEMINI_PLANNER_MODEL=gemini-3-flash-preview
 GROQ_API_KEY=your_groq_api_key_here
-OPENMETEO_API_KEY=
-MAPBOX_API_TOKEN=your_mapbox_token_here
+GROQ_PLANNER_MODEL=qwen/qwen3.8-27b
 ELEVENLABS_API_KEY=your_elevenlabs_key_here
-SARVAM_API_KEY=your_sarvam_key_here
-OPENAI_API_KEY=
-ANTHROPIC_API_KEY=`;
+BHASHINI_USER_ID=your_bhashini_user_id
+BHASHINI_INFERENCE_KEY=your_bhashini_inference_key
+BHASHINI_UDYAT_KEY=your_bhashini_udyat_key
+SARVAM_API_KEY=
+OPENMETEO_API_KEY=`;
                     navigator.clipboard.writeText(envTemplate);
                     setCopied(true);
                     setTimeout(() => setCopied(false), 2000);
