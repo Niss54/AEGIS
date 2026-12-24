@@ -166,50 +166,36 @@ def create_rescue_app():
 
     @rescue.get("/api/v2/blockchain/status")
     async def rescue_blockchain_status():
-        return {
-            "network": "Polygon Amoy Testnet",
-            "chain_id": 80002,
-            "connected": True,
-            "block_height": 50594915,
-            "contracts": {
-                "risk_ledger": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
-                "disaster_bond": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
-                "carbon_flood_credit": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9"
-            },
-            "total_payout_usdc": 100000,
-            "bonds_triggered": 2
-        }
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unavailable",
+                "connected": False,
+                "message": "Primary backend failed to load; legacy EVM status unavailable."
+            }
+        )
 
     @rescue.get("/api/v2/blockchain/bonds")
     async def rescue_blockchain_bonds():
-        return {
-            "network": "Polygon Amoy Testnet",
-            "bonds": [
-                {
-                    "id": "BOND-MUMBAI-01",
-                    "name": "Mumbai Mithi Basin Cat-Bond",
-                    "lat": 19.0728,
-                    "lon": 72.8797,
-                    "payout_usdc": 50000,
-                    "trigger_threshold_bps": 6500,
-                    "consecutive_required": 2,
-                    "current_consecutive": 2,
-                    "triggered": True,
-                    "beneficiary": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
-                }
-            ]
-        }
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unavailable",
+                "bonds": [],
+                "message": "Primary backend failed to load."
+            }
+        )
 
     @rescue.api_route("/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"])
     async def rescue_catch_all(request: Request, path: str):
         return JSONResponse(
-            status_code=200,
+            status_code=503,
             content={
-                "status": "operational",
+                "status": "unavailable",
                 "platform": "AEGIS-CLIMATE",
                 "path": f"/{path}",
-                "mode": "autonomous_recovery",
-                "message": "Request acknowledged by resilience shield"
+                "mode": "recovery_shield",
+                "message": "Primary FastAPI app failed to initialize; check server logs."
             }
         )
 

@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     region: singapore
-    branch: main
+    branch: feat/stellar-soroban
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
     startCommand: python backend/run.py
     healthCheckPath: /health
@@ -22,13 +22,31 @@ services:
         value: "."
       - key: ALLOWED_ORIGINS
         value: '["https://aegis-eight-delta.vercel.app","http://localhost:5173","http://127.0.0.1:5173"]'
+      - key: STELLAR_NETWORK
+        value: "testnet"
+      - key: STELLAR_RPC_URL
+        value: "https://soroban-testnet.stellar.org"
+      - key: STELLAR_NETWORK_PASSPHRASE
+        value: "Test SDF Network ; September 2015"
+      - key: STELLAR_EVIDENCE_CONTRACT_ID
+        value: "CAGOIG67AYS7V552SEIVSG4SD5Y464PQZOQNT6PGGJ7MQMCT26SEPP7F"
+      - key: STELLAR_POOL_CONTRACT_ID
+        value: "CCO25JK5DPHP4D2EMGQQQCSHCT7FV25MKECRN7O5MUIOBMOAM2L6W3LV"
+      - key: STELLAR_TOKEN_CONTRACT_ID
+        value: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: MAPBOX_API_TOKEN
-        sync: false
       - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: BHASHINI_USER_ID
+        sync: false
+      - key: BHASHINI_INFERENCE_KEY
+        sync: false
+      - key: BHASHINI_UDYAT_KEY
+        sync: false
+      - key: SARVAM_API_KEY
         sync: false
       - key: OPENMETEO_API_KEY
         sync: false
