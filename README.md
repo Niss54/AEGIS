@@ -11,6 +11,7 @@
 
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Niss54%2FAEGIS-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Niss54/AEGIS)
 [![Demo Video](https://img.shields.io/badge/Demo_Video-Watch_on_YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/I55F1-Dmryo)
+[![Cinematic Film (Optional)](https://img.shields.io/badge/Cinematic_Film_(Optional)-9%3A51_Overview-0EA5E9?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/-wn2r-MDeMk)
 [![Stellar Testnet](https://img.shields.io/badge/Stellar-Soroban_Testnet_Live-38BDF8?style=for-the-badge&logo=stellar&logoColor=white)](./STELLAR_HACKS_README.md)
 [![Protocol MCP](https://img.shields.io/badge/Protocol-MCP_JSON--RPC_2.0_%26_stdio-FF6B35?style=for-the-badge&logo=anthropic&logoColor=white)](#-model-context-protocol-mcp-gateway)
 [![Split-CQR](https://img.shields.io/badge/Conformal_ML-Split--CQR_Calibrated-059669?style=for-the-badge&logo=scikitlearn&logoColor=white)](#-trained-split-cqr-conformal-calibration)
@@ -18,7 +19,7 @@
 
 <img src="https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png" width="100%" alt="divider"/>
 
-[🎬 Watch Demo Video](https://youtu.be/I55F1-Dmryo) · [🌐 Live Cockpit](https://aegis-eight-delta.vercel.app) · [🪐 Stellar Soroban Deployment & Disclosure](./STELLAR_HACKS_README.md) · [⚡ Developer Quickstart](./docs/DEVELOPER_QUICKSTART.md) · [🚀 Render Backend Guide](./docs/RENDER_DEPLOY.md) · [📜 Open-Source Notices](./NOTICES.md)
+[🎬 Watch Demo Video](https://youtu.be/I55F1-Dmryo) · [🎥 Cinematic Film (Optional)](https://youtu.be/-wn2r-MDeMk) · [🌐 Live Cockpit](https://aegis-eight-delta.vercel.app) · [🪐 Stellar Soroban Deployment & Disclosure](./STELLAR_HACKS_README.md) · [⚡ Developer Quickstart](./docs/DEVELOPER_QUICKSTART.md) · [🚀 Render Backend Guide](./docs/RENDER_DEPLOY.md) · [📜 Open-Source Notices](./NOTICES.md)
 
 </div>
 
@@ -27,6 +28,7 @@
 > [!TIP]
 > **Live Stellar Testnet Settlement Layer & Demo:**  
 > Watch the full walkthrough: **[https://youtu.be/I55F1-Dmryo](https://youtu.be/I55F1-Dmryo)**  
+> **Optional Full-System Film (`9:51`):** **[https://youtu.be/-wn2r-MDeMk](https://youtu.be/-wn2r-MDeMk)** — English-narrated cinematic overview (*`AEGIS CINEMATIC FILM`*, with Hindi alert moment) covering all 14 subsystems, failure modes, LoRa mesh, A\* evacuation, spatial planner (`HTTP 422`), Split-CQR, Bhuj Sentinel-2 tamper test, Stellar Soroban settlement (`7:35–9:15`), and MCP test suite. Not a live IDE/terminal recording; dramatized, simulated, and archived-check scenes are labeled on screen.  
 > Live Soroban contracts (`aegis_evidence_registry` & `aegis_settlement_pool`) enforce cross-contract evidence checks, reject `synthetic` data, and prevent `claim_key` period double-counting before releasing native XLM SAC tokens. See **[STELLAR_HACKS_README.md](./STELLAR_HACKS_README.md)** for full Contract IDs, clickable proof TX hashes, baseline commit disclosure (`9bc8fd9` / tag `pre-stellar-baseline`), and reproducible commands.
 >
 > - EvidenceRegistry: [`CAGOIG67AYS7V552SEIVSG4SD5Y464PQZOQNT6PGGJ7MQMCT26SEPP7F`](https://stellar.expert/explorer/testnet/contract/CAGOIG67AYS7V552SEIVSG4SD5Y464PQZOQNT6PGGJ7MQMCT26SEPP7F)

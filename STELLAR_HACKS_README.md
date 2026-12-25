@@ -1,6 +1,7 @@
 # AEGIS on Stellar: Evidence-Gated Parametric Flood Relief & Settlement
 
 **Demo Video:** [https://youtu.be/I55F1-Dmryo](https://youtu.be/I55F1-Dmryo)  
+**Cinematic Film (Optional):** [https://youtu.be/-wn2r-MDeMk](https://youtu.be/-wn2r-MDeMk) — *`AEGIS CINEMATIC FILM` (`9:51` full-system narrative overview, not a live terminal recording; Act VII at `7:35–9:15` covers the Stellar Soroban gates, `5.00 XLM` payout, MCP, and test counts, with dramatized/simulated/verified labels on screen).*  
 **Submission Track:** [Stellar Hacks: Full Orbit (DoraHacks)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit)  
 **Author:** Nishant Maurya (`Niss54`)  
 **Submission Branch:** `feat/stellar-soroban` (baseline tag: `pre-stellar-baseline` → commit `9bc8fd9`, 03 Dec 2026)  
