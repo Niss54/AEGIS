@@ -79,7 +79,7 @@ const getBackendBase = (): string => {
   if (envUrl && envUrl.trim() && !envUrl.includes("0edc4")) {
     return envUrl.trim().replace(/\/$/, "");
   }
-  return "https://web-production-91f72.up.railway.app";
+  return "https://aegis-climate-api.onrender.com";
 };
 
 const getWebSocketUrl = (): string => {
@@ -91,7 +91,7 @@ const getPublicBackendUrl = (): string => {
   const base = getBackendBase();
   if (base) return base;
   if (typeof window !== "undefined" && window.location.origin) return window.location.origin;
-  return "https://web-production-91f72.up.railway.app";
+  return "https://aegis-climate-api.onrender.com";
 };
 
 const API_BASE = `${getBackendBase()}/api/v1`;
