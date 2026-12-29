@@ -1,6 +1,8 @@
 # AEGIS on Stellar: Evidence-Gated Parametric Flood Relief & Settlement
 
 **Demo Video:** [https://youtu.be/I55F1-Dmryo](https://youtu.be/I55F1-Dmryo)  
+**Live Hosted App (Vercel → Render → Stellar Testnet):** [https://aegis-eight-delta.vercel.app](https://aegis-eight-delta.vercel.app) *(open **Stellar Testnet `LIVE`** tab)*  
+**Live Backend API:** [https://aegis-climate-api.onrender.com/stellar/status](https://aegis-climate-api.onrender.com/stellar/status)  
 **Cinematic Film (Optional):** [https://youtu.be/-wn2r-MDeMk](https://youtu.be/-wn2r-MDeMk) — *`AEGIS CINEMATIC FILM` (`9:51` full-system narrative overview, not a live terminal recording; Act VII at `7:35–9:15` covers the Stellar Soroban gates, `5.00 XLM` payout, MCP, and test counts, with dramatized/simulated/verified labels on screen).*  
 **Submission Track:** [Stellar Hacks: Full Orbit (DoraHacks)](https://dorahacks.io/hackathon/stellar-hacks-full-orbit)  
 **Author:** Nishant Maurya (`Niss54`)  
